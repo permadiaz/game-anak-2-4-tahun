@@ -223,6 +223,8 @@
       .song-row { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
       .song-btn { background: var(--card); box-shadow: 0 5px 0 var(--shadow); border-radius: 999px; padding: 14px 22px; font-size: 18px; font-weight: 800; min-height: 54px; }
       .song-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--shadow); }
+      .song-btn.playing { background: var(--yellow); color: #5b4300; }
+      .song-btn.song-stop { background: var(--red); color: #fff; }
 
       /* ---------- bubbles ---------- */
       .bubble-zone {
@@ -370,9 +372,17 @@
         </div>
         <p class="prompt">Tekan tutsnya… ding ding ding! 🎵</p>
         <div class="piano" id="piano"></div>
-        <div class="song-row">
-          <button class="song-btn" id="songTwinkle">▶️ Lagu: Bintang Kecil ⭐</button>
-          <button class="song-btn" id="songBalon">▶️ Lagu: Balonku 🎈</button>
+        <p class="sub-prompt" style="margin-top:18px;">🎶 Atau pilih lagu di bawah ini 👇</p>
+        <div class="song-row" style="margin-top:6px;">
+          <button class="song-btn" id="songTwinkle">▶️ Bintang Kecil ⭐</button>
+          <button class="song-btn" id="songBalon">▶️ Balonku 🎈</button>
+          <button class="song-btn" id="songCicak">▶️ Cicak di Dinding 🦎</button>
+          <button class="song-btn" id="songPelangi">▶️ Pelangi-Pelangi 🌈</button>
+          <button class="song-btn" id="songKebunku">▶️ Lihat Kebunku 🌷</button>
+          <button class="song-btn" id="songKakatua">▶️ Burung Kakatua 🦜</button>
+          <button class="song-btn" id="songSatuSatu">▶️ Satu-Satu Sayang Ibu ❤️</button>
+          <button class="song-btn" id="songMary">▶️ Mary Punya Domba 🐑</button>
+          <button class="song-btn song-stop" id="songStop">⏹️ Berhenti</button>
         </div>
       </section>
 
@@ -891,17 +901,61 @@
           songTimers.push(setTimeout(function () { playKey(idx, true); }, i * gap));
         });
       }
-      /* Bintang Kecil: Do Do Sol Sol La La Sol */
-      document.getElementById("songTwinkle").addEventListener("click", function () {
-        playSong([0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0], 420);
-        say("lagu-bintang.mp3");
+      /* Song library — every melody uses only the 8 rainbow keys
+         (indices into SCALE: 0=Do … 7=Do tinggi), simplified so a
+         toddler hears the tune they know. Tapping a song stops the
+         previous one (playSong clears pending timers); the playing
+         button stays highlighted until the tune ends or ⏹️ is hit. */
+      var SONGS = [
+        /* Bintang Kecil: Do Do Sol Sol La La Sol … */
+        { id: "songTwinkle", gap: 420, voice: "lagu-bintang.mp3",
+          seq: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0] },
+        /* Balonku Ada Lima (disederhanakan) */
+        { id: "songBalon", gap: 420, voice: "lagu-balon.mp3",
+          seq: [2, 4, 7, 4, 5, 4, 2, 1, 2, 4, 2, 1, 0] },
+        /* Cicak-Cicak di Dinding: Mi Sol La Sol Mi … Hap! La Sol Mi Re Do */
+        { id: "songCicak", gap: 400,
+          seq: [2, 4, 5, 4, 2, 2, 4, 5, 4, 2, 4, 5, 7, 5, 4, 2, 5, 4, 2, 1, 0] },
+        /* Pelangi-Pelangi: Do Mi Sol Sol La Sol Mi … */
+        { id: "songPelangi", gap: 420,
+          seq: [0, 2, 4, 4, 5, 4, 2, 2, 4, 5, 4, 2, 1, 0] },
+        /* Lihat Kebunku: Do Mi Sol Mi La Sol Mi … */
+        { id: "songKebunku", gap: 420,
+          seq: [0, 2, 4, 2, 5, 4, 2, 3, 3, 2, 1, 2, 4, 2, 1, 0] },
+        /* Burung Kakatua: Sol Sol Mi Do Re Mi Sol … */
+        { id: "songKakatua", gap: 420,
+          seq: [4, 4, 2, 0, 1, 2, 4, 4, 4, 2, 0, 1, 2, 0] },
+        /* Satu-Satu (Aku Sayang Ibu): Mi Sol La Sol Mi Re Do … */
+        { id: "songSatuSatu", gap: 420,
+          seq: [2, 4, 5, 4, 2, 1, 0, 2, 4, 5, 4, 2, 1, 0, 0, 2, 4, 5, 7, 5, 4, 2, 1, 0] },
+        /* Mary Punya Domba (Mary Had a Little Lamb): Mi Re Do Re Mi Mi Mi … */
+        { id: "songMary", gap: 380,
+          seq: [2, 1, 0, 1, 2, 2, 2, 1, 1, 1, 2, 4, 4, 2, 1, 0, 1, 2, 2, 2, 2, 1, 1, 2, 1, 0] }
+      ];
+      var songEndTimer = null;
+      function clearPlayingMark() {
+        if (songEndTimer) { clearTimeout(songEndTimer); songEndTimer = null; }
+        var marked = document.querySelectorAll(".song-btn.playing");
+        for (var i = 0; i < marked.length; i++) marked[i].classList.remove("playing");
+      }
+      function stopSong() {
+        songTimers.forEach(clearTimeout); songTimers = [];
+        clearPlayingMark();
+        stopVoice();
+      }
+      SONGS.forEach(function (song) {
+        var btn = document.getElementById(song.id);
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+          clearPlayingMark();
+          playSong(song.seq, song.gap);
+          btn.classList.add("playing");
+          songEndTimer = setTimeout(function () { btn.classList.remove("playing"); songEndTimer = null; }, song.seq.length * song.gap + 500);
+          if (song.voice) say(song.voice);
+        });
       });
-      /* Balonku Ada Lima: Do Mi Sol ... simplified: Mi Sol Do... use indices */
-      document.getElementById("songBalon").addEventListener("click", function () {
-        playSong([2, 4, 7, 4, 5, 4, 2, 1, 2, 4, 2, 1, 0], 420);
-        say("lagu-balon.mp3");
-      });
-      cleanupFns.piano = function () { songTimers.forEach(clearTimeout); songTimers = []; stopVoice(); };
+      document.getElementById("songStop").addEventListener("click", stopSong);
+      cleanupFns.piano = function () { stopSong(); };
 
       /* ================= GAME 6: bubbles ================= */
       var bubblesPopped = 0, bubbleTimer = null;
