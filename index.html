@@ -102,6 +102,9 @@
       .mc-count { background: var(--blue); }
       .mc-piano { background: var(--pink); grid-column: 1 / -1; min-height: 132px; }
       .mc-bubble { background: var(--purple); grid-column: 1 / -1; min-height: 132px; }
+      .mc-guess { background: #00a896; }
+      .mc-match { background: #e0567a; }
+      .mc-puzzle { background: #ff7b54; grid-column: 1 / -1; min-height: 132px; }
 
       .parent-note { text-align: center; margin-top: 26px; color: var(--ink-soft); font-weight: 600; font-size: 15px; }
 
@@ -241,6 +244,61 @@
       }
       @keyframes bsway { from { translate: -10px 0; } to { translate: 10px 0; } }
 
+      /* ---------- guess the sound ---------- */
+      .listen-btn {
+        display: flex; align-items: center; gap: 12px; width: fit-content; max-width: 100%;
+        margin: 8px auto 4px; background: var(--orange); color: #fff;
+        font-size: clamp(20px, 5.5vw, 25px); font-weight: 800;
+        padding: 16px 30px; border-radius: 999px; box-shadow: 0 7px 0 rgba(0,0,0,0.18);
+        transition: transform 0.1s ease, box-shadow 0.1s ease;
+      }
+      .listen-btn:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,0.18); }
+      .listen-btn .lb-icon { font-size: 32px; }
+      .animal.right { box-shadow: 0 7px 0 var(--shadow), 0 0 0 5px var(--green); animation: yay 0.55s ease; }
+      .animal.wrong { animation: softDip 0.3s ease; }
+
+      /* ---------- memory match ---------- */
+      .match-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 16px; }
+      @media (min-width: 560px) { .match-grid { grid-template-columns: repeat(4, 1fr); } }
+      .mcard { perspective: 700px; height: 138px; padding: 0; background: none; }
+      .mcard-inner {
+        position: relative; display: block; width: 100%; height: 100%;
+        transition: transform 0.45s ease; transform-style: preserve-3d;
+      }
+      .mcard.open .mcard-inner { transform: rotateY(180deg); }
+      .mface {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        border-radius: 24px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+        box-shadow: 0 7px 0 var(--shadow);
+      }
+      .mface.back { background: var(--purple); color: #fff; font-size: 46px; }
+      .mface.front { background: var(--card); font-size: 66px; transform: rotateY(180deg); }
+      .mcard.matched .mface.front { box-shadow: 0 7px 0 var(--shadow), 0 0 0 5px var(--green); }
+
+      /* ---------- animal puzzle ---------- */
+      .puzzle-board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+      .slot {
+        height: 132px; border-radius: 24px; border: 4px dashed rgba(122, 92, 64, 0.45);
+        background: var(--card); display: grid; place-items: center; position: relative;
+      }
+      @media (prefers-color-scheme: dark) { .slot { border-color: rgba(255, 243, 214, 0.4); } }
+      .slot .ghost { font-size: 66px; line-height: 1; opacity: 0.22; filter: grayscale(1); pointer-events: none; }
+      .slot.filled { border: 4px solid var(--green); }
+      .puzzle-tray {
+        display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center;
+        margin-top: 16px; min-height: 118px; background: var(--card); border-radius: 24px;
+        padding: 14px; box-shadow: 0 7px 0 var(--shadow);
+      }
+      .piece {
+        width: 94px; height: 94px; font-size: 58px; line-height: 1; border-radius: 22px;
+        background: var(--bg-soft); box-shadow: 0 5px 0 var(--shadow);
+        display: grid; place-items: center; touch-action: none; position: relative; padding: 0;
+      }
+      .piece.selected { outline: 5px solid var(--orange); outline-offset: 2px; }
+      .piece.dragging { z-index: 60; }
+      .piece.dip { animation: softDip 0.3s ease; }
+      .piece.placed { background: none; box-shadow: none; width: auto; height: auto; font-size: 66px; }
+
       /* ---------- particles & praise ---------- */
       .particle { position: fixed; pointer-events: none; z-index: 70; font-size: 26px; animation: burst 0.8s ease-out forwards; }
       @keyframes burst { from { transform: translate(0,0) scale(0.5); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(120deg); opacity: 0; } }
@@ -298,6 +356,21 @@
             <span class="big">🫧</span>
             <span class="name">Gelembung Sabun</span>
             <span class="desc">Tiup dan letuskan gelembungnya</span>
+          </button>
+          <button class="menu-card mc-guess" data-go="guess">
+            <span class="big">🎧</span>
+            <span class="name">Tebak Suara</span>
+            <span class="desc">Dengar… hewan apa ya?</span>
+          </button>
+          <button class="menu-card mc-match" data-go="match">
+            <span class="big">🃏</span>
+            <span class="name">Pasangan Sama</span>
+            <span class="desc">Balik kartu, cari yang sama!</span>
+          </button>
+          <button class="menu-card mc-puzzle" data-go="puzzle">
+            <span class="big">🧩</span>
+            <span class="name">Puzzle Hewan</span>
+            <span class="desc">Seret hewannya ke tempatnya!</span>
           </button>
         </div>
         <p class="parent-note">Untuk Ayah &amp; Bunda: semua permainan tanpa skor dan tanpa kalah — anak bebas menyentuh, mendengar, dan bereksplorasi. 🔊 Nyalakan suara ya!</p>
@@ -396,6 +469,47 @@
         <p class="prompt">Sentuh layarnya untuk meniup gelembung!</p>
         <div class="bubble-zone" id="bubbleZone"></div>
         <div class="score-strip" id="bubbleScore">Gelembung meletus: 0</div>
+      </section>
+
+      <!-- ============ GUESS THE SOUND ============ -->
+      <section class="view" id="view-guess">
+        <div class="game-top">
+          <button class="back-btn" data-go="home" aria-label="Kembali">⬅️</button>
+          <h2 class="game-title">🎧 Tebak Suara Hewan</h2>
+          <button class="sound-btn" data-sound aria-label="Suara nyala atau mati">🔊</button>
+        </div>
+        <p class="prompt">Dengar suaranya… hewan apa ya? 🤔</p>
+        <button class="listen-btn" id="guessListen"><span class="lb-icon">🔊</span><span>Dengar Suaranya!</span></button>
+        <p class="sub-prompt" id="guessCheer">Tekan tombolnya, lalu pilih hewannya!</p>
+        <div class="animal-grid" id="guessGrid"></div>
+        <div class="score-strip" id="guessScore">Tebakan benar: 0 ⭐</div>
+      </section>
+
+      <!-- ============ MEMORY MATCH ============ -->
+      <section class="view" id="view-match">
+        <div class="game-top">
+          <button class="back-btn" data-go="home" aria-label="Kembali">⬅️</button>
+          <h2 class="game-title">🃏 Pasangan Sama</h2>
+          <button class="sound-btn" data-sound aria-label="Suara nyala atau mati">🔊</button>
+        </div>
+        <p class="prompt">Balik kartunya, cari yang sama! 🃏</p>
+        <p class="sub-prompt">Sentuh dua kartu yang gambarnya sama ya!</p>
+        <div class="match-grid" id="matchGrid"></div>
+        <button class="next-btn" id="matchNext">Main Lagi! ➡️</button>
+      </section>
+
+      <!-- ============ ANIMAL PUZZLE ============ -->
+      <section class="view" id="view-puzzle">
+        <div class="game-top">
+          <button class="back-btn" data-go="home" aria-label="Kembali">⬅️</button>
+          <h2 class="game-title">🧩 Puzzle Hewan</h2>
+          <button class="sound-btn" data-sound aria-label="Suara nyala atau mati">🔊</button>
+        </div>
+        <p class="prompt">Seret hewannya ke bayangannya! 🧩</p>
+        <p class="sub-prompt" id="puzzleCheer">Seret hewannya ke bayangannya ya!</p>
+        <div class="puzzle-board" id="puzzleBoard"></div>
+        <div class="puzzle-tray" id="puzzleTray"></div>
+        <button class="next-btn" id="puzzleNext">Puzzle Baru! ➡️</button>
       </section>
     </main>
 
@@ -1008,6 +1122,285 @@
         var bs = zone.querySelectorAll(".bubble");
         for (var i = 0; i < bs.length; i++) bs[i].remove();
       };
+
+      /* ================= GAME 7: guess the sound ================= */
+      /* Listen first, THEN guess: the REAL animal recording plays (never
+         the name — that would give the answer away), and the child picks
+         which animal made it from 3 big cards. Correct = the recorded
+         name clip + praise; wrong = the gentle recorded "hampir" clip. */
+      var guessAudio = new Audio();
+      guessAudio.preload = "auto";
+      var guessTarget = null, guessLocked = false, guessStars = 0;
+      var guessPlayTimer = null, guessNextTimer = null;
+      function stopGuessSound() {
+        try { guessAudio.pause(); guessAudio.currentTime = 0; } catch (e) {}
+        clearTimeout(guessPlayTimer); clearTimeout(guessNextTimer);
+      }
+      function playGuessSound() {
+        if (!soundOn || !guessTarget) return;
+        try {
+          guessAudio.src = guessTarget.file;
+          guessAudio.load();
+          var p = guessAudio.play();
+          if (p && p.catch) p.catch(function () { /* sound is a bonus, never a blocker */ });
+        } catch (e) { /* sound is a bonus, never a blocker */ }
+      }
+      function newGuessRound() {
+        if (currentView !== "guess") return;
+        stopGuessSound();
+        guessLocked = false;
+        var pool = shuffle(ANIMALS.slice());
+        guessTarget = pool[0];
+        var choices = shuffle(pool.slice(0, 3));
+        document.getElementById("guessCheer").textContent = "Hewan apa ya yang bunyi begitu? 🤔";
+        var grid = document.getElementById("guessGrid");
+        grid.innerHTML = "";
+        choices.forEach(function (a) {
+          var btn = document.createElement("button");
+          btn.className = "animal";
+          btn.innerHTML = '<span class="face">' + a.face + '</span><span class="a-name">' + a.name + "</span>";
+          btn.addEventListener("click", function () {
+            if (guessLocked) return;
+            var r = btn.getBoundingClientRect();
+            if (a === guessTarget) {
+              guessLocked = true;
+              stopGuessSound();
+              btn.classList.add("right");
+              burst(r.left + r.width / 2, r.top + 30, 10);
+              guessStars++;
+              document.getElementById("guessScore").textContent = "Tebakan benar: " + guessStars + " ⭐";
+              document.getElementById("guessCheer").textContent = "Betul! Itu suara " + a.name + "! 🎉";
+              say("nama-" + a.file.split("/").pop());
+              showPraise();
+              guessNextTimer = setTimeout(newGuessRound, 2400);
+            } else {
+              btn.classList.remove("wrong"); void btn.offsetWidth; btn.classList.add("wrong");
+              document.getElementById("guessCheer").textContent = "Hampir! Dengar lagi yuk, terus coba lagi 😊";
+              say("hampir.mp3");
+              /* "Dengar lagi yuk" has to actually replay the sound:
+                 guessAudio was unlocked by the gesture-started play at
+                 the start of this round, so this replay is allowed. */
+              clearTimeout(guessPlayTimer);
+              guessPlayTimer = setTimeout(function () {
+                if (currentView === "guess" && !guessLocked) playGuessSound();
+              }, 1200);
+            }
+          });
+          grid.appendChild(btn);
+        });
+        /* Play IMMEDIATELY, synchronously inside the tap that opened
+           this game (or the tap on the menu card that led here). The old
+           code waited 400ms on a timer first — and phone browsers reject
+           audio that is started from a timer instead of inside the
+           user's tap, so on the phone the round stayed silent and the
+           game could not be played at all. Tebak Warna never had this
+           bug because it speaks synchronously in its round setup, the
+           exact pattern used here now. Later rounds replay on this same
+           element, which the first gesture-started play has unlocked. */
+        playGuessSound();
+      }
+      document.getElementById("guessListen").addEventListener("click", playGuessSound);
+      startFns.guess = function () { newGuessRound(); };
+      cleanupFns.guess = function () { stopGuessSound(); stopVoice(); };
+
+      /* ================= GAME 8: memory match ================= */
+      /* Only 4 pairs of BIG cards — right for 2–4 year olds. Flipping a
+         card speaks the animal's name from the recorded clips, a match
+         stays open with a ding and stars, a miss flips back gently. */
+      var matchFirst = null, matchLock = false, matchFound = 0, matchTimer = null, matchDoneTimer = null;
+      function newMatchRound() {
+        clearTimeout(matchTimer); clearTimeout(matchDoneTimer);
+        matchFirst = null; matchLock = false; matchFound = 0;
+        document.getElementById("matchNext").classList.remove("show");
+        var picks = shuffle(ANIMALS.slice()).slice(0, 4);
+        var cards = shuffle(picks.concat(picks));
+        var grid = document.getElementById("matchGrid");
+        grid.innerHTML = "";
+        cards.forEach(function (a) {
+          var btn = document.createElement("button");
+          btn.className = "mcard";
+          btn.setAttribute("aria-label", "Kartu pasangan");
+          btn.innerHTML = '<span class="mcard-inner"><span class="mface back">⭐</span><span class="mface front">' + a.face + "</span></span>";
+          btn.addEventListener("click", function () {
+            if (matchLock || btn.classList.contains("open")) return;
+            btn.classList.add("open");
+            say("nama-" + a.file.split("/").pop());
+            if (!matchFirst) { matchFirst = { btn: btn, a: a }; return; }
+            if (matchFirst.a === a) {
+              btn.classList.add("matched");
+              matchFirst.btn.classList.add("matched");
+              matchFirst = null;
+              matchFound++;
+              playDing();
+              var r = btn.getBoundingClientRect();
+              burst(r.left + r.width / 2, r.top + r.height / 2, 8);
+              if (matchFound === 4) {
+                matchDoneTimer = setTimeout(function () {
+                  if (currentView !== "match") return;
+                  showPraise("Semua Ketemu!");
+                  say("hebat.mp3");
+                  document.getElementById("matchNext").classList.add("show");
+                }, 650);
+              }
+            } else {
+              matchLock = true;
+              var first = matchFirst;
+              matchFirst = null;
+              matchTimer = setTimeout(function () {
+                btn.classList.remove("open");
+                first.btn.classList.remove("open");
+                matchLock = false;
+              }, 1000);
+            }
+          });
+          grid.appendChild(btn);
+        });
+      }
+      document.getElementById("matchNext").addEventListener("click", newMatchRound);
+      startFns.match = function () { newMatchRound(); };
+      cleanupFns.match = function () { clearTimeout(matchTimer); clearTimeout(matchDoneTimer); stopVoice(); };
+
+      /* ================= GAME 9: animal puzzle ================= */
+      /* Four animal pieces, four faint silhouette shadows. Toddlers can
+         DRAG a piece onto its shadow (pointer events, follows the
+         finger) or TAP a piece to select it, then TAP its shadow.
+         A correct drop plays the animal's REAL sound followed by its
+         recorded name — the same pairing as the Suara Hewan game. */
+      var puzzlePlaced = 0, puzzleSelected = null;
+      function tryPlacePiece(piece, slot) {
+        if (slot.classList.contains("filled")) return false;
+        if (slot._animal !== piece._animal) {
+          piece.classList.remove("dip"); void piece.offsetWidth; piece.classList.add("dip");
+          document.getElementById("puzzleCheer").textContent = "Hampir! Itu bukan tempatnya 😊";
+          say("hampir.mp3");
+          return false;
+        }
+        slot.classList.add("filled");
+        var ghost = slot.querySelector(".ghost");
+        if (ghost) ghost.style.display = "none";
+        piece.classList.remove("selected");
+        piece.classList.add("placed");
+        piece.style.transform = "";
+        if (puzzleSelected === piece) puzzleSelected = null;
+        slot.appendChild(piece);
+        playAnimalSound(piece._animal);
+        var r = slot.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2, 9);
+        puzzlePlaced++;
+        if (puzzlePlaced === 4) {
+          document.getElementById("puzzleCheer").textContent = "Semua hewan sudah pulang! 🎉";
+          setTimeout(function () {
+            if (currentView !== "puzzle") return;
+            showPraise("Puzzle Selesai!");
+            document.getElementById("puzzleNext").classList.add("show");
+          }, 700);
+        } else {
+          document.getElementById("puzzleCheer").textContent = "Betul! Itu " + piece._animal.name + "! Cari yang lain yuk!";
+        }
+        return true;
+      }
+      function selectPiece(piece) {
+        if (puzzleSelected === piece) {
+          piece.classList.remove("selected");
+          puzzleSelected = null;
+          return;
+        }
+        var prev = document.querySelectorAll(".piece.selected");
+        for (var i = 0; i < prev.length; i++) prev[i].classList.remove("selected");
+        puzzleSelected = piece;
+        piece.classList.add("selected");
+        say("nama-" + piece._animal.file.split("/").pop());
+        document.getElementById("puzzleCheer").textContent = "Sekarang sentuh bayangan " + piece._animal.name + " ya!";
+      }
+      function attachPieceDrag(piece, slots) {
+        piece.addEventListener("pointerdown", function (e) {
+          if (piece.classList.contains("placed") || piece._dragging) return;
+          e.preventDefault();
+          ac();
+          piece._dragging = true;
+          var pid = e.pointerId;
+          var startX = e.clientX, startY = e.clientY, moved = false;
+          var rect = piece.getBoundingClientRect();
+          piece.classList.add("dragging");
+          /* The move/up listeners live on window, NOT on the piece.
+             The old version listened on the piece itself and leaned on
+             pointer capture: on phone browsers the drag died as soon
+             as the gesture was re-targeted or the page tried to scroll
+             — the piece simply would not follow the finger. Window
+             listeners hear every move and release wherever the finger
+             is, and the non-passive touchmove guard below stops the
+             page from stealing the gesture mid-drag on engines that
+             ignore touch-action:none. */
+          function blockScroll(ev) { if (ev.cancelable) ev.preventDefault(); }
+          function onMove(ev) {
+            if (ev.pointerId !== pid) return;
+            var dx = ev.clientX - startX, dy = ev.clientY - startY;
+            if (Math.abs(dx) + Math.abs(dy) > 8) moved = true;
+            if (moved) piece.style.transform = "translate(" + dx + "px," + dy + "px) scale(1.08)";
+          }
+          function onUp(ev) {
+            if (ev.pointerId !== pid) return;
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
+            document.removeEventListener("touchmove", blockScroll);
+            piece.classList.remove("dragging");
+            piece.style.transform = "";
+            piece._dragging = false;
+            if (!moved) { selectPiece(piece); return; }
+            var cx = rect.left + rect.width / 2 + (ev.clientX - startX);
+            var cy = rect.top + rect.height / 2 + (ev.clientY - startY);
+            /* Generous drop zone: toddler aim is rough, so a slot
+               counts when the piece's centre lands near it, not only
+               strictly inside its borders. */
+            for (var i = 0; i < slots.length; i++) {
+              var sr = slots[i].getBoundingClientRect();
+              if (cx >= sr.left - 18 && cx <= sr.right + 18 && cy >= sr.top - 18 && cy <= sr.bottom + 18) {
+                tryPlacePiece(piece, slots[i]);
+                return;
+              }
+            }
+          }
+          document.addEventListener("touchmove", blockScroll, { passive: false });
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
+        });
+      }
+      function newPuzzleRound() {
+        puzzlePlaced = 0; puzzleSelected = null;
+        stopAnimalSound(); stopVoice();
+        document.getElementById("puzzleNext").classList.remove("show");
+        document.getElementById("puzzleCheer").textContent = "Seret hewannya ke bayangannya ya!";
+        var picks = shuffle(ANIMALS.slice()).slice(0, 4);
+        var board = document.getElementById("puzzleBoard");
+        var tray = document.getElementById("puzzleTray");
+        board.innerHTML = ""; tray.innerHTML = "";
+        var slots = [];
+        picks.forEach(function (a) {
+          var slot = document.createElement("div");
+          slot.className = "slot";
+          slot._animal = a;
+          slot.innerHTML = '<span class="ghost">' + a.face + "</span>";
+          slot.addEventListener("click", function () {
+            if (puzzleSelected) tryPlacePiece(puzzleSelected, slot);
+          });
+          board.appendChild(slot);
+          slots.push(slot);
+        });
+        shuffle(picks.slice()).forEach(function (a) {
+          var piece = document.createElement("button");
+          piece.className = "piece";
+          piece.textContent = a.face;
+          piece._animal = a;
+          piece.setAttribute("aria-label", a.name);
+          attachPieceDrag(piece, slots);
+          tray.appendChild(piece);
+        });
+      }
+      document.getElementById("puzzleNext").addEventListener("click", newPuzzleRound);
+      startFns.puzzle = function () { newPuzzleRound(); };
+      cleanupFns.puzzle = function () { stopAnimalSound(); stopVoice(); };
 
       /* unlock audio on first interaction anywhere */
       document.addEventListener("pointerdown", function () { ac(); }, { once: true });
