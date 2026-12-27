@@ -1,0 +1,346 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Anatomi Kepala 3D — Exploded View</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:linear-gradient(180deg,#eaf4fa,#f4f8fb 55%,#e3f0f6);color:#14232e}
+#scene{position:fixed;inset:0;touch-action:none}
+header{position:fixed;top:0;left:0;right:0;padding:14px 16px 8px;pointer-events:none;z-index:5}
+h1{font-size:22px;font-weight:800}h1 span{color:#0b83c4}
+header p{font-size:13px;color:#3d5261;margin-top:2px}
+.label{position:fixed;transform:translate(-50%,-130%);background:#fff;border:1px solid #dce7ee;border-radius:999px;
+ padding:3px 10px;font-size:11px;font-weight:700;color:#14232e;box-shadow:0 2px 8px rgba(20,35,46,.12);
+ pointer-events:none;white-space:nowrap;z-index:4;opacity:0;transition:opacity .25s}
+.label::after{content:'';position:absolute;left:50%;top:100%;width:2px;height:10px;background:#0e9bb5;transform:translateX(-50%)}
+.label.on{opacity:1}.label.sel{background:#0b83c4;color:#fff;border-color:#0b83c4}
+#panel{position:fixed;left:12px;right:12px;bottom:12px;background:rgba(255,255,255,.96);border:1px solid #dce7ee;
+ border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(20,35,46,.14);z-index:6}
+#info h2{font-size:17px;font-weight:800}#info p{font-size:13.5px;color:#3d5261;line-height:1.45;margin-top:3px;min-height:38px}
+.row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.row label{font-size:12px;font-weight:700;color:#3d5261;white-space:nowrap}
+input[type=range]{flex:1;accent-color:#0b83c4;height:44px}
+.btns{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+button{border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;min-height:48px}
+#explodeBtn{background:linear-gradient(90deg,#0b83c4,#0e9bb5);color:#fff;flex:1}
+.ghost{background:#eef5f9;color:#0b83c4;border:1px solid #dce7ee}
+.ghost.active{background:#0b83c4;color:#fff}
+#err{display:none;position:fixed;inset:auto 16px 40% 16px;background:#fff;border:1px solid #dce7ee;border-radius:16px;
+ padding:18px;text-align:center;z-index:9;box-shadow:0 10px 30px rgba(20,35,46,.18)}
+</style></head><body>
+<div id="scene"></div>
+<header><h1>Anatomi Kepala <span>3D</span></h1>
+<p>Geser untuk memutar &bull; cubit untuk zoom &bull; ketuk bagian untuk penjelasan</p></header>
+<div id="labels"></div>
+<div id="err"><b>Mesin 3D gagal dimuat.</b><br><span style="color:#3d5261;font-size:14px">Halaman ini butuh internet untuk memuat Three.js. Periksa koneksi lalu muat ulang.</span></div>
+<div id="panel">
+ <div id="info"><h2 id="infoTitle">Kepala manusia</h2>
+ <p id="infoText">Tekan tombol Ledakkan atau geser slider, lalu bagian-bagian kepala akan menyebar terpisah supaya isi di dalamnya terlihat jelas.</p></div>
+ <div class="row"><label>Satukan</label><input id="slider" type="range" min="0" max="100" value="0"><label>Ledakkan</label></div>
+ <div class="btns">
+  <button id="explodeBtn">💥 Ledakkan</button>
+  <button class="ghost" id="spinBtn">Putar otomatis</button>
+  <button class="ghost" id="resetBtn">Reset tampilan</button>
+ </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+if(typeof THREE==='undefined'){document.getElementById('err').style.display='block';return;}
+var container=document.getElementById('scene');
+var scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0xeaf4fa,16,30);
+var camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.1,100);
+var camDist=10.5,camDistTarget=10.5;
+var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+var key=new THREE.DirectionalLight(0xffffff,0.95);key.position.set(5,8,7);key.castShadow=true;
+key.shadow.mapSize.set(1024,1024);scene.add(key);
+var fill=new THREE.DirectionalLight(0xbfe3f5,0.4);fill.position.set(-6,2,-4);scene.add(fill);
+var rim=new THREE.PointLight(0x12a0a5,0.5,30);rim.position.set(0,3,-7);scene.add(rim);
+
+// alas bayangan lembut
+var ground=new THREE.Mesh(new THREE.CircleGeometry(3.4,48),
+ new THREE.MeshStandardMaterial({color:0xd7e9f2,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-3.15;ground.receiveShadow=true;scene.add(ground);
+var ring=new THREE.Mesh(new THREE.TorusGeometry(3.4,0.035,10,80),
+ new THREE.MeshStandardMaterial({color:0x0e9bb5,roughness:0.4}));
+ring.rotation.x=Math.PI/2;ring.position.y=-3.14;scene.add(ring);
+
+function mat(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?0.55:r,metalness:m||0});}
+var bone=mat(0xf3ead6,0.65),boneDark=mat(0xdcc9a3,0.7),skinM=new THREE.MeshStandardMaterial(
+ {color:0xf2b98c,roughness:0.6,transparent:true,opacity:0.38,depthWrite:false}),
+ hairM=mat(0x4a2f22,0.85),brainM=mat(0xf2a7b8,0.45),brainDark=mat(0xd97f96,0.5),
+ cereM=mat(0xe88ca0,0.5),stemM=mat(0xf6c6a5,0.5),whiteM=mat(0xffffff,0.25),
+ teethM=mat(0xfffdf2,0.2),sinusM=new THREE.MeshStandardMaterial(
+ {color:0x12a0a5,roughness:0.3,transparent:true,opacity:0.75}),
+ nerveM=mat(0xffd640,0.4);
+
+function mesh(geo,material,x,y,z){var o=new THREE.Mesh(geo,material);
+ o.position.set(x||0,y||0,z||0);o.castShadow=true;return o;}
+function sph(r,material,x,y,z,sx,sy,sz){var o=mesh(new THREE.SphereGeometry(r,40,30),material,x,y,z);
+ o.scale.set(sx||1,sy||1,sz||1);return o;}
+
+var root=new THREE.Group();root.position.y=0.35;scene.add(root);
+var parts=[]; // {group,home,explode,name,desc,labelEl,anchor}
+function addPart(id,name,desc,explode,build,anchor){
+ var g=new THREE.Group();build(g);root.add(g);
+ var el=document.createElement('div');el.className='label';el.textContent=name;
+ document.getElementById('labels').appendChild(el);
+ var p={id:id,name:name,desc:desc,group:g,home:new THREE.Vector3(0,0,0),
+  explode:new THREE.Vector3(explode[0],explode[1],explode[2]),labelEl:el,
+  anchor:new THREE.Vector3(anchor[0],anchor[1],anchor[2])};
+ g.traverse(function(o){o.userData.part=p;});
+ parts.push(p);return p;
+}
+
+/* ---------- KULIT / KEPALA LUAR ---------- */
+addPart('kulit','Kulit & wajah',
+ 'Lapisan terluar kepala: kulit, rambut, telinga, hidung, dan bibir. Melindungi jaringan di bawahnya dan menjadi tempat indra peraba.',
+ [-3.1,1.5,0.9],function(g){
+  var head=sph(1.62,skinM,0,0.15,0,0.92,1.08,0.98);head.castShadow=false;g.add(head);
+  var hair=mesh(new THREE.SphereGeometry(1.66,40,24,0,Math.PI*2,0,Math.PI*0.52),
+    new THREE.MeshStandardMaterial({color:0x4a2f22,roughness:0.9,transparent:true,opacity:0.92}),0,0.32,-0.1);
+  hair.scale.set(0.94,1.05,1);hair.rotation.x=-0.35;g.add(hair);
+  [-1,1].forEach(function(s){
+   g.add(sph(0.3,skinM,s*1.48,0.05,0,0.35,0.75,0.55));           // telinga
+   g.add(sph(0.16,mat(0xe89b6d,0.6),s*1.56,0.05,0.03,0.3,0.6,0.4));
+  });
+  var nose=mesh(new THREE.ConeGeometry(0.24,0.62,24),skinM,0,-0.28,1.52);
+  nose.rotation.x=Math.PI/2.25;g.add(nose);
+  var lips=mesh(new THREE.TorusGeometry(0.3,0.09,12,28),mat(0xd96a7a,0.5),0,-0.98,1.34);
+  lips.scale.set(1.25,0.55,0.6);g.add(lips);
+ },[0,1.9,0]);
+
+/* ---------- TEMPURUNG TENGKORAK (CRANIUM) ---------- */
+addPart('cranium','Tempurung tengkorak',
+ 'Tulang cranium yang keras membungkus dan melindungi otak dari benturan. Terdiri dari beberapa tulang yang menyatu pada garis sutura.',
+ [0,3.0,-0.5],function(g){
+  var dome=mesh(new THREE.SphereGeometry(1.5,48,32,0,Math.PI*2,0,Math.PI*0.66),
+   new THREE.MeshStandardMaterial({color:0xf3ead6,roughness:0.6,side:THREE.DoubleSide}),0,0.28,-0.08);
+  dome.scale.set(0.94,1.08,1.06);g.add(dome);
+  var rimT=mesh(new THREE.TorusGeometry(1.32,0.09,12,56),boneDark,0,-0.28,-0.08);
+  rimT.rotation.x=Math.PI/2;rimT.scale.set(0.94,1.06,1);g.add(rimT);
+  // garis sutura
+  for(var i=0;i<3;i++){
+   var s=mesh(new THREE.TorusGeometry(1.5-i*0.02,0.018,6,64,Math.PI*1.15),boneDark,0,0.3,-0.08);
+   s.scale.set(0.94,1.08,1.06);s.rotation.set(0,i*Math.PI/3,Math.PI*0.93);g.add(s);
+  }
+  g.add(sph(0.34,bone,0,0.55,1.32,1.5,0.7,0.6)); // tulang dahi bawah
+ },[0,1.95,0]);
+
+/* ---------- TULANG WAJAH & RAHANG ---------- */
+addPart('wajah','Tulang wajah & rahang',
+ 'Rangka wajah: tulang pipi, tulang hidung, rahang atas, dan rahang bawah (mandibula) yang bisa bergerak untuk mengunyah dan bicara.',
+ [0,-0.9,3.1],function(g){
+  g.add(sph(0.85,bone,0,-0.72,0.72,1.05,0.95,0.85));            // rahang atas / maksila
+  [-1,1].forEach(function(s){
+   g.add(sph(0.34,bone,s*0.92,-0.32,0.78,1,0.8,0.8));           // tulang pipi
+   var arch=mesh(new THREE.TorusGeometry(0.62,0.075,10,28,Math.PI*0.75),bone,s*1.12,-0.3,0.25);
+   arch.rotation.set(0,s*Math.PI/2,Math.PI*0.12);g.add(arch);   // lengkung pipi
+   var socket=mesh(new THREE.TorusGeometry(0.34,0.09,10,32),boneDark,s*0.52,0.08,1.28);
+   g.add(socket);                                               // rongga mata
+  });
+  var nasal=mesh(new THREE.ConeGeometry(0.17,0.55,16),bone,0,-0.3,1.42);
+  nasal.rotation.x=Math.PI/2.3;g.add(nasal);
+  var jaw=mesh(new THREE.TorusGeometry(0.78,0.15,14,40,Math.PI),bone,0,-1.28,0.42);
+  jaw.rotation.set(Math.PI/2,0,Math.PI);jaw.scale.set(1,1.15,1);g.add(jaw); // mandibula
+  g.add(sph(0.26,bone,0,-1.5,1.12,1.2,0.8,0.8));                // dagu
+  [-1,1].forEach(function(s){g.add(sph(0.2,bone,s*0.8,-1.22,0.1));}); // sendi rahang
+ },[0,-0.1,1.5]);
+
+/* ---------- OTAK BESAR ---------- */
+addPart('otak','Otak besar (serebrum)',
+ 'Pusat berpikir, mengingat, berbahasa, dan mengendalikan gerakan sadar. Dua belahan (hemisfer) dipenuhi lipatan bernama girus untuk memperluas permukaan.',
+ [3.2,1.7,-0.7],function(g){
+  [-1,1].forEach(function(s){
+   var h=sph(0.92,brainM,s*0.46,0.78,-0.1,0.78,0.88,1.12);g.add(h);
+   // lipatan girus: lengkung-lengkung di permukaan
+   for(var i=0;i<26;i++){
+    var a=Math.random()*Math.PI*2,b=Math.acos(2*Math.random()-1);
+    var px=s*0.46+0.72*Math.sin(b)*Math.cos(a),py=0.78+0.8*Math.cos(b),pz=-0.1+1.0*Math.sin(b)*Math.sin(a);
+    if(py<0.25)continue;
+    var t=mesh(new THREE.TorusGeometry(0.13+Math.random()*0.1,0.045,8,18,Math.PI*(0.8+Math.random())),
+      brainDark,px,py,pz);
+    t.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);g.add(t);
+   }
+  });
+ },[0,1.75,0]);
+
+/* ---------- OTAK KECIL ---------- */
+addPart('serebelum','Otak kecil (serebelum)',
+ 'Terletak di belakang bawah otak besar. Mengatur keseimbangan, koordinasi, dan ketepatan gerakan, misalnya saat berjalan atau menulis.',
+ [3.3,-0.7,-1.1],function(g){
+  g.add(sph(0.62,cereM,0,-0.32,-0.85,1.25,0.72,0.85));
+  for(var i=0;i<7;i++){
+   var r=mesh(new THREE.TorusGeometry(0.6,0.028,6,40),brainDark,0,-0.32,-0.85);
+   r.scale.set(1.25,0.72,0.85);r.rotation.x=Math.PI/2;r.position.y=-0.62+i*0.1;g.add(r);
+  }
+ },[0,0.15,-0.85]);
+
+/* ---------- BATANG OTAK ---------- */
+addPart('batang','Batang otak',
+ 'Penghubung otak dengan sumsum tulang belakang. Mengendalikan fungsi vital yang tidak sadar: napas, detak jantung, dan tekanan darah.',
+ [1.5,-2.5,-0.7],function(g){
+  var stem=mesh(new THREE.CylinderGeometry(0.2,0.3,1.15,20),stemM,0,-0.85,-0.45);
+  stem.rotation.x=0.28;g.add(stem);
+  g.add(sph(0.34,stemM,0,-0.42,-0.32,1.15,0.8,0.9)); // pons
+  g.add(sph(0.24,brainM,0,-0.05,-0.2,1.2,0.8,1));    // otak tengah
+ },[0,-0.1,-0.3]);
+
+/* ---------- MATA ---------- */
+addPart('mata','Mata',
+ 'Bola mata menangkap cahaya lewat kornea dan lensa, lalu retina mengubahnya menjadi sinyal listrik untuk dikirim ke otak.',
+ [-2.9,0.3,2.0],function(g){
+  [-1,1].forEach(function(s){
+   g.add(sph(0.3,whiteM,s*0.52,0.08,1.3));
+   var iris=mesh(new THREE.CircleGeometry(0.155,28),mat(0x5b3a1e,0.3),s*0.52,0.08,1.595);g.add(iris);
+   var pupil=mesh(new THREE.CircleGeometry(0.075,24),mat(0x111111,0.2),s*0.52,0.08,1.6);g.add(pupil);
+   g.add(sph(0.035,whiteM,s*0.46,0.17,1.6));
+  });
+ },[0,0.5,1.35]);
+
+/* ---------- SARAF OPTIK ---------- */
+addPart('saraf','Saraf optik',
+ 'Kabel saraf dari kedua mata yang bertemu dan menyilang sebagian, membawa sinyal penglihatan menuju bagian belakang otak besar.',
+ [-1.6,-1.5,1.5],function(g){
+  [-1,1].forEach(function(s){
+   var curve=new THREE.CatmullRomCurve3([
+     new THREE.Vector3(s*0.52,0.08,1.05),
+     new THREE.Vector3(s*0.4,0.02,0.45),
+     new THREE.Vector3(s*0.12,-0.05,-0.05),
+     new THREE.Vector3(s*-0.3,0.25,-0.75)]);
+   g.add(mesh(new THREE.TubeGeometry(curve,32,0.07,10),nerveM));
+  });
+  g.add(sph(0.14,nerveM,0,-0.04,-0.05,1.4,0.8,1)); // persilangan (kiasma)
+ },[0,0.35,0.5]);
+
+/* ---------- SINUS & RONGGA HIDUNG ---------- */
+addPart('sinus','Sinus & rongga hidung',
+ 'Rongga berisi udara di tulang dahi dan pipi. Meringankan tengkorak, menghangatkan udara napas, dan memberi resonansi pada suara.',
+ [-3.2,-1.7,1.1],function(g){
+  [-1,1].forEach(function(s){
+   g.add(sph(0.3,sinusM,s*0.42,0.52,1.18,1,0.8,0.7));   // sinus dahi
+   g.add(sph(0.34,sinusM,s*0.72,-0.55,1.0,0.9,1,0.8));  // sinus pipi
+  });
+  var cav=mesh(new THREE.ConeGeometry(0.3,0.85,20),sinusM,0,-0.45,1.05);
+  cav.rotation.x=-Math.PI/2.4;g.add(cav);               // rongga hidung
+ },[0,0.95,1.15]);
+
+/* ---------- GIGI ---------- */
+addPart('gigi','Gigi',
+ '32 gigi dewasa untuk memotong dan mengunyah makanan. Lapisan terluarnya, email, adalah zat terkeras di tubuh manusia.',
+ [0,-3.0,1.9],function(g){
+  function arc(y,flip){
+   for(var i=0;i<12;i++){
+    var a=Math.PI*(0.08+0.84*i/11);
+    var x=Math.cos(a)*0.62,z=0.55+Math.sin(a)*0.62;
+    var h=(i<2||i>9)?0.2:0.3;
+    var t=mesh(new THREE.BoxGeometry(0.15,h,0.15),teethM,x,y,z);
+    t.rotation.y=-a+Math.PI/2;g.add(t);
+   }
+  }
+  arc(-1.12,1);arc(-1.42,-1);
+ },[0,-0.85,1.2]);
+
+/* ---------- INTERAKSI ---------- */
+var explodeCur=0,explodeTarget=0,rotX=0.08,rotY=-0.35,autoSpin=false,selected=null;
+var slider=document.getElementById('slider'),explodeBtn=document.getElementById('explodeBtn');
+slider.addEventListener('input',function(){explodeTarget=slider.value/100;syncBtn();});
+function syncBtn(){explodeBtn.textContent=explodeTarget>0.5?'🧩 Satukan lagi':'💥 Ledakkan';}
+explodeBtn.addEventListener('click',function(){
+ explodeTarget=explodeTarget>0.5?0:1;slider.value=explodeTarget*100;syncBtn();});
+var spinBtn=document.getElementById('spinBtn');
+spinBtn.addEventListener('click',function(){autoSpin=!autoSpin;spinBtn.classList.toggle('active',autoSpin);});
+document.getElementById('resetBtn').addEventListener('click',function(){
+ rotX=0.08;rotY=-0.35;camDistTarget=10.5;});
+
+var pointers={},lastPinch=0,downAt=0,downPos=null,moved=0;
+var el=renderer.domElement;
+el.addEventListener('pointerdown',function(e){
+ pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+ downAt=performance.now();downPos={x:e.clientX,y:e.clientY};moved=0;
+ el.setPointerCapture(e.pointerId);});
+el.addEventListener('pointermove',function(e){
+ if(!pointers[e.pointerId])return;
+ var prev=pointers[e.pointerId];
+ var dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+ pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+ moved+=Math.abs(dx)+Math.abs(dy);
+ var ids=Object.keys(pointers);
+ if(ids.length===1){rotY+=dx*0.008;rotX+=dy*0.006;
+  rotX=Math.max(-1.1,Math.min(1.1,rotX));}
+ else if(ids.length===2){
+  var a=pointers[ids[0]],b=pointers[ids[1]];
+  var d=Math.hypot(a.x-b.x,a.y-b.y);
+  if(lastPinch)camDistTarget=Math.max(6,Math.min(16,camDistTarget*lastPinch/d));
+  lastPinch=d;}
+});
+function endPointer(e){
+ var wasTap=downPos&&moved<8&&performance.now()-downAt<400&&Object.keys(pointers).length===1;
+ delete pointers[e.pointerId];lastPinch=0;
+ if(wasTap)pick(e.clientX,e.clientY);
+}
+el.addEventListener('pointerup',endPointer);
+el.addEventListener('pointercancel',endPointer);
+el.addEventListener('wheel',function(e){e.preventDefault();
+ camDistTarget=Math.max(6,Math.min(16,camDistTarget+e.deltaY*0.01));},{passive:false});
+
+var ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+function pick(cx,cy){
+ mouse.x=(cx/innerWidth)*2-1;mouse.y=-(cy/innerHeight)*2+1;
+ ray.setFromCamera(mouse,camera);
+ var hits=ray.intersectObjects(root.children,true);
+ for(var i=0;i<hits.length;i++){
+  var p=hits[i].object.userData.part;
+  if(p){select(p);return;}
+ }
+}
+function select(p){
+ selected=p;
+ document.getElementById('infoTitle').textContent=p.name;
+ document.getElementById('infoText').textContent=p.desc;
+ parts.forEach(function(q){q.labelEl.classList.toggle('sel',q===p);});
+}
+
+addEventListener('resize',function(){
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);});
+
+var v=new THREE.Vector3();
+function animate(){
+ requestAnimationFrame(animate);
+ explodeCur+=(explodeTarget-explodeCur)*0.07;
+ if(Math.abs(explodeTarget-explodeCur)<0.001)explodeCur=explodeTarget;
+ var e=explodeCur*explodeCur*(3-2*explodeCur); // smoothstep
+ parts.forEach(function(p){
+  p.group.position.copy(p.home).addScaledVector(p.explode,e);
+  var s=(selected===p)?1+0.05*Math.sin(performance.now()*0.008):1;
+  p.group.scale.setScalar(s);
+ });
+ if(autoSpin&&Object.keys(pointers).length===0)rotY+=0.008;
+ root.rotation.set(rotX,rotY,0);
+ root.position.y=0.35+Math.sin(performance.now()*0.0012)*0.06;
+ camDist+=(camDistTarget-camDist)*0.1;
+ camera.position.set(0,0.6,camDist);camera.lookAt(0,0.2,0);
+ renderer.render(scene,camera);
+ // label mengikuti bagian
+ parts.forEach(function(p){
+  var show=explodeCur>0.3||selected===p;
+  p.labelEl.classList.toggle('on',show);
+  if(!show)return;
+  v.copy(p.anchor).add(p.group.position);
+  root.localToWorld(v);v.project(camera);
+  p.labelEl.style.left=((v.x*0.5+0.5)*innerWidth)+'px';
+  p.labelEl.style.top=((-v.y*0.5+0.5)*innerHeight)+'px';
+ });
+}
+animate();
+})();
+</script></body></html>
