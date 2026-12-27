@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Petualangan Astronot 3D — Giona &amp; Akira</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#050b18}
+body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;touch-action:none}
+#game{position:fixed;inset:0}#game canvas{display:block;touch-action:none}
+#hud{position:fixed;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:5}
+#chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{background:rgba(20,35,46,.72);border:1px solid rgba(220,231,238,.35);border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;backdrop-filter:blur(6px);white-space:nowrap;text-align:center}
+.chip small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#9fd8ef;font-weight:700}
+#fuelwrap{max-width:520px;width:100%;margin:0 auto;background:rgba(20,35,46,.72);border:1px solid rgba(220,231,238,.35);border-radius:999px;padding:5px 10px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800}
+#fuelbar{flex:1;height:12px;border-radius:999px;background:#12314d;overflow:hidden}
+#fuel{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#35b44a,#7cc24a,#ffd640);transition:width .25s}
+#fuel.low{background:linear-gradient(90deg,#ff5a5a,#ffb35c)}
+#msg{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));text-align:center;z-index:5;font-size:20px;font-weight:800;color:#ffd640;text-shadow:0 2px 10px rgba(0,0,0,.8);padding:0 16px;pointer-events:none}
+.screen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(900px 600px at 50% 20%,rgba(11,131,196,.35),rgba(5,11,24,.88) 70%)}
+.card{background:rgba(255,255,255,.96);color:#14232e;border-radius:16px;padding:24px 20px;max-width:430px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.card h1{font-size:28px;line-height:1.15;margin-bottom:8px}
+.card h1 .grad{background:linear-gradient(90deg,#0b83c4,#0e9bb5,#35b44a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card p{color:#3d5261;font-size:15px;line-height:1.55;margin-bottom:10px}
+.rules{text-align:left;background:#f4f8fb;border:1px solid #dce7ee;border-radius:14px;padding:14px 16px;margin:14px 0;font-size:15px;line-height:1.9}
+button{background:linear-gradient(90deg,#0b83c4,#0e9bb5);color:#fff;border:0;border-radius:14px;padding:16px 34px;font-size:19px;font-weight:800;font-family:inherit;cursor:pointer;min-height:56px;width:100%}
+button:active{transform:scale(.98)}
+.hidden{display:none!important}
+#finalscore{font-size:20px;font-weight:800;color:#0b83c4;margin:8px 0}
+#loaderr{color:#c0392b;font-weight:700}
+</style></head><body>
+<div id="game"></div>
+<div id="hud" class="hidden">
+<div id="chips">
+<div class="chip"><small>Skor</small><span id="score">0</span></div>
+<div class="chip"><small>Planet</small><span id="planets">0</span>/5</div>
+<div class="chip"><small>Level</small><span id="level">1</span></div>
+<div class="chip"><small>Nyawa</small><span id="lives">❤️❤️❤️</span></div>
+</div>
+<div id="fuelwrap"><span>⛽</span><div id="fuelbar"><div id="fuel"></div></div><span id="fuelpct">100%</span></div>
+</div>
+<div id="msg"></div>
+<div id="startscreen" class="screen"><div class="card">
+<h1>🚀 Petualangan<br><span class="grad">Astronot 3D</span></h1>
+<p>Untuk <b>Giona &amp; Akira</b>. Terbang menembus luar angkasa, kumpulkan bintang, dan kunjungi lima planet!</p>
+<div class="rules">👆 Geser jari untuk menggerakkan astronot<br>⭐ Tangkap bintang: skor + bahan bakar<br>☄️ Hindari meteor, nyawamu cuma tiga<br>🪐 Kumpulkan Bumi, Mars, Saturnus, Bulan, Matahari</div>
+<p id="loaderr" class="hidden">Gagal memuat mesin 3D. Periksa koneksi internet lalu muat ulang halaman ini ya.</p>
+<button id="startbtn">Mulai Terbang 🚀</button>
+</div></div>
+<div id="endscreen" class="screen hidden"><div class="card">
+<h1 id="endtitle">Selesai!</h1><p id="endtext"></p><div id="finalscore"></div>
+<button id="againbtn">Main Lagi 🚀</button>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+if(typeof THREE==="undefined"){document.getElementById("loaderr").classList.remove("hidden");document.getElementById("startbtn").disabled=true;return;}
+var container=document.getElementById("game");
+var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x050b18);
+scene.fog=new THREE.FogExp2(0x050b18,0.012);
+var camera=new THREE.PerspectiveCamera(58,window.innerWidth/window.innerHeight,0.1,300);
+camera.position.set(0,0.6,14);
+scene.add(new THREE.AmbientLight(0x8fb8d8,0.55));
+var sun=new THREE.DirectionalLight(0xffffff,1.15);sun.position.set(6,9,8);sun.castShadow=true;scene.add(sun);
+var rim=new THREE.PointLight(0x0e9bb5,1.1,60);rim.position.set(-9,4,6);scene.add(rim);
+var warm=new THREE.PointLight(0xffb35c,0.7,50);warm.position.set(8,-6,5);scene.add(warm);
+function canvasTexture(w,h,draw){var c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);return new THREE.CanvasTexture(c);}
+function glowTexture(inner,outer){return canvasTexture(128,128,function(g){var gr=g.createRadialGradient(64,64,2,64,64,64);gr.addColorStop(0,inner);gr.addColorStop(0.35,outer);gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.fillRect(0,0,128,128);});}
+function rand(a,b){return a+Math.random()*(b-a);}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+var bgStars;
+(function(){var N=1800,pos=new Float32Array(N*3),col=new Float32Array(N*3);
+var palette=[[1,1,1],[0.62,0.85,1],[1,0.9,0.62],[0.62,1,0.85]];
+for(var i=0;i<N;i++){var r=rand(45,120),th=rand(0,Math.PI*2),ph=Math.acos(rand(-1,1));
+pos[i*3]=r*Math.sin(ph)*Math.cos(th);pos[i*3+1]=r*Math.sin(ph)*Math.sin(th);pos[i*3+2]=-Math.abs(r*Math.cos(ph))-8;
+var p=palette[(Math.random()*palette.length)|0],b=rand(0.45,1);
+col[i*3]=p[0]*b;col[i*3+1]=p[1]*b;col[i*3+2]=p[2]*b;}
+var geo=new THREE.BufferGeometry();
+geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+geo.setAttribute("color",new THREE.BufferAttribute(col,3));
+bgStars=new THREE.Points(geo,new THREE.PointsMaterial({size:0.55,vertexColors:true,sizeAttenuation:true,map:glowTexture("rgba(255,255,255,1)","rgba(255,255,255,.25)"),transparent:true,depthWrite:false}));
+scene.add(bgStars);})();
+var nebulae=[];
+[["rgba(11,131,196,.55)","rgba(11,131,196,0)",-22,10,-55,70],
+ ["rgba(14,155,181,.45)","rgba(14,155,181,0)",24,-8,-60,80],
+ ["rgba(53,180,74,.32)","rgba(53,180,74,0)",-6,-20,-50,60],
+ ["rgba(255,107,157,.30)","rgba(255,107,157,0)",18,18,-58,55]].forEach(function(n){
+var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture(n[0],n[1]),transparent:true,depthWrite:false,opacity:0.8}));
+sp.position.set(n[2],n[3],n[4]);sp.scale.set(n[5],n[5]*0.62,1);scene.add(sp);nebulae.push(sp);});
+function planetTexture(kind){return canvasTexture(512,256,function(g,w,h){var i,x,y,r;
+if(kind==="earth"){g.fillStyle="#1466b8";g.fillRect(0,0,w,h);g.fillStyle="#35b44a";
+for(i=0;i<26;i++){x=rand(0,w);y=rand(30,h-30);r=rand(14,52);g.beginPath();g.ellipse(x,y,r,r*0.62,rand(0,3),0,7);g.fill();}
+g.fillStyle="rgba(255,255,255,.75)";
+for(i=0;i<40;i++){x=rand(0,w);y=rand(0,h);r=rand(10,42);g.beginPath();g.ellipse(x,y,r,r*0.3,0,0,7);g.fill();}
+g.fillStyle="#ffffff";g.fillRect(0,0,w,16);g.fillRect(0,h-16,w,16);}
+else if(kind==="mars"){g.fillStyle="#c1552b";g.fillRect(0,0,w,h);
+for(i=0;i<90;i++){g.fillStyle=Math.random()<.5?"rgba(140,58,28,.55)":"rgba(232,140,84,.5)";x=rand(0,w);y=rand(0,h);r=rand(6,40);g.beginPath();g.ellipse(x,y,r,r*0.6,rand(0,3),0,7);g.fill();}
+g.fillStyle="#fff";g.fillRect(0,0,w,12);}
+else if(kind==="saturn"){var bands=["#e8d5a8","#d9bd85","#f2e4bd","#c9a86a","#e8d5a8","#d9bd85","#f2e4bd"];
+bands.forEach(function(c,j){g.fillStyle=c;g.fillRect(0,j*h/bands.length,w,h/bands.length+1);});
+for(i=0;i<300;i++){g.fillStyle="rgba(160,125,70,.18)";g.fillRect(rand(0,w),rand(0,h),rand(20,90),2);}}
+else if(kind==="moon"){g.fillStyle="#c9ced6";g.fillRect(0,0,w,h);
+for(i=0;i<130;i++){x=rand(0,w);y=rand(0,h);r=rand(4,26);
+g.fillStyle="rgba(120,128,140,.6)";g.beginPath();g.arc(x,y,r,0,7);g.fill();
+g.fillStyle="rgba(235,238,244,.7)";g.beginPath();g.arc(x-r*0.25,y-r*0.25,r*0.7,0,7);g.fill();}}
+else{var gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,"#ffd640");gr.addColorStop(.5,"#ff9a2e");gr.addColorStop(1,"#ffd640");
+g.fillStyle=gr;g.fillRect(0,0,w,h);
+for(i=0;i<500;i++){g.fillStyle=Math.random()<.5?"rgba(255,240,170,.5)":"rgba(230,110,20,.35)";x=rand(0,w);y=rand(0,h);r=rand(3,16);g.beginPath();g.arc(x,y,r,0,7);g.fill();}}
+});}
+[["earth",-26,13,-46,5],["mars",30,-14,-52,4],["moon",24,17,-40,2.6]].forEach(function(d){
+var m=new THREE.Mesh(new THREE.SphereGeometry(d[4],40,28),new THREE.MeshStandardMaterial({map:planetTexture(d[0]),roughness:0.85,metalness:0.05}));
+m.position.set(d[1],d[2],d[3]);scene.add(m);nebulae.push(m);});
+function std(color,rough,metal){return new THREE.MeshStandardMaterial({color:color,roughness:rough==null?0.55:rough,metalness:metal==null?0.12:metal});}
+var suitWhite=std(0xf4f8fb,0.42,0.08),suitBlue=std(0x0b83c4,0.45,0.15),suitTeal=std(0x0e9bb5,0.45,0.15),
+suitGreen=std(0x35b44a,0.45,0.15),darkMetal=std(0x3d5261,0.35,0.55),skin=std(0xffcf9f,0.65,0),hairMat=std(0x4a2f22,0.8,0);
+function mesh(geo,mat,x,y,z,parent){var m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=true;(parent||scene).add(m);return m;}
+var astro=new THREE.Group(),astroBody=new THREE.Group();
+astro.add(astroBody);scene.add(astro);
+mesh(new THREE.CylinderGeometry(0.52,0.58,0.95,28),suitWhite,0,0,0,astroBody);
+mesh(new THREE.SphereGeometry(0.52,28,18),suitWhite,0,0.47,0,astroBody);
+mesh(new THREE.SphereGeometry(0.58,28,18),suitWhite,0,-0.47,0,astroBody);
+mesh(new THREE.CylinderGeometry(0.60,0.60,0.16,28),suitBlue,0,-0.34,0,astroBody);
+mesh(new THREE.BoxGeometry(0.56,0.42,0.14),darkMetal,0,0.16,0.52,astroBody);
+[[0xff5a5a,-0.16],[0xffd640,0],[0x35b44a,0.16]].forEach(function(l){
+mesh(new THREE.SphereGeometry(0.055,14,10),new THREE.MeshStandardMaterial({color:l[0],emissive:l[0],emissiveIntensity:0.9,roughness:0.3}),l[1],0.26,0.61,astroBody);});
+mesh(new THREE.BoxGeometry(0.34,0.10,0.03),new THREE.MeshStandardMaterial({color:0x9fe8ff,emissive:0x0e9bb5,emissiveIntensity:0.7}),0,0.02,0.60,astroBody);
+mesh(new THREE.BoxGeometry(0.30,0.09,0.02),std(0xe03131,0.6,0),0.30,0.52,0.44,astroBody).rotation.x=-0.4;
+mesh(new THREE.BoxGeometry(0.30,0.09,0.02),std(0xffffff,0.6,0),0.30,0.43,0.47,astroBody).rotation.x=-0.4;
+mesh(new THREE.BoxGeometry(0.78,1.05,0.42),suitTeal,0,0.12,-0.58,astroBody);
+[-0.24,0.24].forEach(function(tx){
+mesh(new THREE.CylinderGeometry(0.17,0.17,0.92,20),std(0xdce7ee,0.3,0.6),tx,0.18,-0.86,astroBody);
+mesh(new THREE.SphereGeometry(0.17,20,12),std(0xdce7ee,0.3,0.6),tx,0.64,-0.86,astroBody);
+mesh(new THREE.CylinderGeometry(0.20,0.13,0.22,20),darkMetal,tx,-0.42,-0.86,astroBody);});
+var head=new THREE.Group();head.position.set(0,1.18,0);astroBody.add(head);
+mesh(new THREE.SphereGeometry(0.40,32,24),skin,0,0,0,head);
+mesh(new THREE.SphereGeometry(0.415,32,24,0,Math.PI*2,0,Math.PI*0.55),hairMat,0,0.05,-0.03,head);
+[-0.15,0.15].forEach(function(ex){
+mesh(new THREE.SphereGeometry(0.055,14,10),std(0x14232e,0.25,0.1),ex,0.05,0.36,head);
+mesh(new THREE.SphereGeometry(0.018,8,8),new THREE.MeshBasicMaterial({color:0xffffff}),ex+0.02,0.075,0.405,head);
+var cheek=mesh(new THREE.SphereGeometry(0.075,14,10),new THREE.MeshStandardMaterial({color:0xff9db0,roughness:0.8,transparent:true,opacity:0.75}),ex*1.55,-0.10,0.32,head);
+cheek.scale.z=0.4;});
+var smile=mesh(new THREE.TorusGeometry(0.11,0.022,10,24,Math.PI),std(0x8a4b2a,0.6,0),0,-0.08,0.37,head);
+smile.rotation.z=Math.PI;
+var helmet=mesh(new THREE.SphereGeometry(0.56,40,28),new THREE.MeshPhysicalMaterial({color:0xbfe9ff,transparent:true,opacity:0.28,roughness:0.08,metalness:0,clearcoat:1,clearcoatRoughness:0.1,side:THREE.DoubleSide}),0,1.18,0,astroBody);
+helmet.castShadow=false;
+var helmetRing=mesh(new THREE.TorusGeometry(0.50,0.075,14,36),suitBlue,0,0.78,0,astroBody);
+helmetRing.rotation.x=Math.PI/2;
+mesh(new THREE.SphereGeometry(0.07,14,10),new THREE.MeshStandardMaterial({color:0xfff2b0,emissive:0xffd640,emissiveIntensity:1.2}),0.52,1.52,0.18,astroBody);
+function makeArm(side){
+var shoulder=new THREE.Group();shoulder.position.set(0.58*side,0.42,0);astroBody.add(shoulder);
+mesh(new THREE.SphereGeometry(0.21,20,14),suitBlue,0,0,0,shoulder);
+mesh(new THREE.CylinderGeometry(0.155,0.14,0.62,18),suitWhite,0.10*side,-0.30,0,shoulder).rotation.z=0.32*side;
+var elbow=new THREE.Group();elbow.position.set(0.20*side,-0.58,0);shoulder.add(elbow);
+mesh(new THREE.SphereGeometry(0.15,18,12),suitTeal,0,0,0,elbow);
+mesh(new THREE.CylinderGeometry(0.13,0.12,0.55,18),suitWhite,0.05*side,-0.26,0,elbow).rotation.z=0.18*side;
+mesh(new THREE.SphereGeometry(0.17,20,14),suitGreen,0.10*side,-0.56,0,elbow);
+shoulder.rotation.z=0.55*side;
+return{shoulder:shoulder,elbow:elbow,side:side};}
+var armL=makeArm(-1),armR=makeArm(1);
+function makeLeg(side){
+var hip=new THREE.Group();hip.position.set(0.27*side,-0.72,0);astroBody.add(hip);
+mesh(new THREE.CylinderGeometry(0.20,0.17,0.66,18),suitWhite,0,-0.32,0,hip);
+mesh(new THREE.SphereGeometry(0.18,18,12),suitTeal,0,-0.66,0,hip);
+mesh(new THREE.CylinderGeometry(0.16,0.15,0.52,18),suitWhite,0,-0.92,0,hip);
+mesh(new THREE.BoxGeometry(0.30,0.20,0.52),suitBlue,0,-1.24,0.10,hip);
+mesh(new THREE.BoxGeometry(0.32,0.08,0.56),darkMetal,0,-1.36,0.10,hip);
+hip.rotation.z=0.14*side;return hip;}
+var legL=makeLeg(-1),legR=makeLeg(1);
+astro.scale.setScalar(0.92);
+var FLAME_N=260,flamePos=new Float32Array(FLAME_N*3),flameVel=[];
+for(var fi=0;fi<FLAME_N;fi++)flameVel.push({x:0,y:0,z:0,life:Math.random()});
+var flameGeo=new THREE.BufferGeometry();
+flameGeo.setAttribute("position",new THREE.BufferAttribute(flamePos,3));
+var flame=new THREE.Points(flameGeo,new THREE.PointsMaterial({size:0.34,color:0xffa63d,map:glowTexture("rgba(255,220,150,1)","rgba(255,120,30,.35)"),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+scene.add(flame);
+var flameLight=new THREE.PointLight(0xff9a2e,0.9,9);scene.add(flameLight);
+function starGeometry(){var shape=new THREE.Shape(),spikes=5,outer=0.42,inner=0.19;
+for(var i=0;i<spikes*2;i++){var r=i%2===0?outer:inner,a=(i/(spikes*2))*Math.PI*2-Math.PI/2;
+var px=Math.cos(a)*r,py=Math.sin(a)*r;if(i===0)shape.moveTo(px,py);else shape.lineTo(px,py);}
+shape.closePath();
+return new THREE.ExtrudeGeometry(shape,{depth:0.16,bevelEnabled:true,bevelThickness:0.06,bevelSize:0.05,bevelSegments:2});}
+var starGeo=starGeometry();
+var starMat=new THREE.MeshStandardMaterial({color:0xffd640,emissive:0xffaa00,emissiveIntensity:0.75,roughness:0.25,metalness:0.45});
+var starGlowTex=glowTexture("rgba(255,214,64,.9)","rgba(255,170,0,.25)");
+function makeStar(){var g=new THREE.Group();
+var m=new THREE.Mesh(starGeo,starMat);m.position.z=-0.08;g.add(m);
+var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:starGlowTex,transparent:true,depthWrite:false,opacity:0.85}));
+sp.scale.set(2.0,2.0,1);g.add(sp);return g;}
+function makeMeteor(){
+var geo=new THREE.IcosahedronGeometry(rand(0.42,0.62),1);
+var p=geo.attributes.position,v=new THREE.Vector3();
+for(var i=0;i<p.count;i++){v.fromBufferAttribute(p,i);
+var s=1+(Math.sin(v.x*12.9+v.y*7.7+v.z*5.3)*0.5)*0.34;
+v.multiplyScalar(s);p.setXYZ(i,v.x,v.y,v.z);}
+geo.computeVertexNormals();
+var g=new THREE.Group();
+g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x7a6a5e,roughness:0.95,metalness:0.05,flatShading:true})));
+for(var c=0;c<4;c++){
+var crater=new THREE.Mesh(new THREE.SphereGeometry(rand(0.09,0.16),12,8),new THREE.MeshStandardMaterial({color:0x4e4238,roughness:1}));
+var th=rand(0,Math.PI*2),ph=rand(0.4,2.4),rr=0.48;
+crater.position.set(rr*Math.sin(ph)*Math.cos(th),rr*Math.cos(ph),Math.abs(rr*Math.sin(ph)*Math.sin(th))*0.9);
+crater.scale.z=0.45;g.add(crater);}
+var trail=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture("rgba(255,170,80,.85)","rgba(255,90,30,.25)"),transparent:true,depthWrite:false,opacity:0.8}));
+trail.scale.set(1.7,2.6,1);trail.position.y=0.85;g.add(trail);
+g.userData.spin={x:rand(-1.6,1.6),y:rand(-1.6,1.6),z:rand(-1,1)};
+return g;}
+var PLANETS=[{name:"Bumi",kind:"earth",r:1.05},{name:"Mars",kind:"mars",r:0.92},
+{name:"Saturnus",kind:"saturn",r:1.0},{name:"Bulan",kind:"moon",r:0.82},{name:"Matahari",kind:"sun",r:1.2}];
+function makePlanet(def){var g=new THREE.Group();
+var mat=def.kind==="sun"?new THREE.MeshBasicMaterial({map:planetTexture("sun")})
+:new THREE.MeshStandardMaterial({map:planetTexture(def.kind),roughness:0.8,metalness:0.05});
+var ball=new THREE.Mesh(new THREE.SphereGeometry(def.r,44,30),mat);
+g.add(ball);g.userData.ball=ball;
+if(def.kind==="saturn"){
+var ring=new THREE.Mesh(new THREE.RingGeometry(def.r*1.35,def.r*2.15,56),new THREE.MeshBasicMaterial({color:0xe8d5a8,side:THREE.DoubleSide,transparent:true,opacity:0.85}));
+ring.rotation.x=-Math.PI/2.6;g.add(ring);
+var ring2=new THREE.Mesh(new THREE.RingGeometry(def.r*2.2,def.r*2.5,56),new THREE.MeshBasicMaterial({color:0xc9a86a,side:THREE.DoubleSide,transparent:true,opacity:0.5}));
+ring2.rotation.x=-Math.PI/2.6;g.add(ring2);}
+if(def.kind==="sun"){
+var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture("rgba(255,214,64,.95)","rgba(255,140,0,.3)"),transparent:true,depthWrite:false}));
+sp.scale.set(6.5,6.5,1);g.add(sp);
+g.add(new THREE.PointLight(0xffc44d,1.4,26));}
+if(def.kind==="earth"){
+var halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture("rgba(120,200,255,.55)","rgba(11,131,196,.18)"),transparent:true,depthWrite:false}));
+halo.scale.set(3.6,3.6,1);g.add(halo);}
+return g;}
+var bursts=[];
+function burst(pos,color,n){var N=n||26,arr=new Float32Array(N*3),vels=[];
+for(var i=0;i<N;i++){arr[i*3]=pos.x;arr[i*3+1]=pos.y;arr[i*3+2]=pos.z;
+var th=rand(0,Math.PI*2),ph=rand(0,Math.PI),sp=rand(1.6,4.6);
+vels.push({x:sp*Math.sin(ph)*Math.cos(th),y:sp*Math.sin(ph)*Math.sin(th),z:sp*Math.cos(ph)*0.5});}
+var geo=new THREE.BufferGeometry();
+geo.setAttribute("position",new THREE.BufferAttribute(arr,3));
+var pts=new THREE.Points(geo,new THREE.PointsMaterial({size:0.30,color:color,map:glowTexture("rgba(255,255,255,1)","rgba(255,255,255,.2)"),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+scene.add(pts);bursts.push({pts:pts,vels:vels,life:0.85});}
+var AC=null;
+function unlockAudio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;}}
+if(AC&&AC.state==="suspended")AC.resume();}
+function tone(freq,dur,type,vol,delay){if(!AC)return;
+var t0=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();
+o.type=type||"sine";o.frequency.setValueAtTime(freq,t0);
+g.gain.setValueAtTime(vol||0.14,t0);
+g.gain.exponentialRampToValueAtTime(0.001,t0+(dur||0.18));
+o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+(dur||0.18)+0.02);}
+var sfx={
+star:function(){tone(880,0.14,"sine",0.13);tone(1318,0.18,"sine",0.11,0.07);},
+planet:function(){[523,659,784,1046].forEach(function(f,i){tone(f,0.28,"triangle",0.15,i*0.11);});},
+hit:function(){tone(150,0.38,"sawtooth",0.16);tone(95,0.42,"square",0.10,0.05);},
+fuel:function(){tone(220,0.3,"square",0.11);tone(220,0.3,"square",0.11,0.34);},
+win:function(){[523,659,784,1046,1318].forEach(function(f,i){tone(f,0.42,"triangle",0.16,i*0.15);});},
+lose:function(){[392,330,262].forEach(function(f,i){tone(f,0.4,"triangle",0.14,i*0.2);});}};
+var playing=false,score=0,planetsGot=0,level=1,lives=3,fuel=100,invuln=0,shake=0;
+var stars=[],meteors=[],planetObj=null,spawnT=0,meteorT=0,planetT=0;
+var target=new THREE.Vector2(0,-0.4),prevPos=new THREE.Vector2(0,-0.4);
+astro.position.set(0,-0.4,0);
+var el=function(id){return document.getElementById(id);};
+function msg(t){el("msg").textContent=t;}
+function upd(){el("score").textContent=score;el("planets").textContent=planetsGot;el("level").textContent=level;
+el("lives").textContent=lives>0?new Array(lives+1).join("❤️"):"💔";
+var f=el("fuel");f.style.width=Math.max(0,fuel)+"%";f.className=fuel<28?"low":"";
+el("fuelpct").textContent=Math.max(0,Math.round(fuel))+"%";}
+function visibleHalf(){var h=Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.position.z;
+return{x:h*camera.aspect,y:h};}
+function clearField(){stars.concat(meteors).forEach(function(o){scene.remove(o);});stars=[];meteors=[];
+if(planetObj){scene.remove(planetObj);planetObj=null;}
+bursts.forEach(function(b){scene.remove(b.pts);});bursts=[];}
+function startGame(){unlockAudio();clearField();
+playing=true;score=0;planetsGot=0;level=1;lives=3;fuel=100;invuln=0;shake=0;
+spawnT=0.4;meteorT=1.6;planetT=7;target.set(0,-0.4);astro.position.set(0,-0.4,0);
+el("startscreen").classList.add("hidden");el("endscreen").classList.add("hidden");
+el("hud").classList.remove("hidden");
+msg("Geser jarimu, tangkap bintangnya! ⭐");upd();}
+function endGame(won){playing=false;
+el("endtitle").textContent=won?"🎉 Hebat, Astronot!":"Permainan Selesai";
+el("endtext").textContent=won?"Giona & Akira berhasil mengunjungi Bumi, Mars, Saturnus, Bulan, dan Matahari!"
+:"Kamu sudah mengunjungi "+planetsGot+" dari 5 planet. Coba lagi ya!";
+el("finalscore").textContent="Skor akhir: "+score+" ⭐";
+el("endscreen").classList.remove("hidden");msg("");
+if(won)sfx.win();else sfx.lose();}
+el("startbtn").addEventListener("click",startGame);
+el("againbtn").addEventListener("click",startGame);
+var pointerDown=false;
+function setTargetFromEvent(e){
+var nx=(e.clientX/window.innerWidth)*2-1,ny=-((e.clientY/window.innerHeight)*2-1),half=visibleHalf();
+target.x=clamp(nx*half.x,-half.x+0.9,half.x-0.9);
+target.y=clamp(ny*half.y+0.9,-half.y+1.6,half.y-1.4);}
+window.addEventListener("pointerdown",function(e){pointerDown=true;unlockAudio();setTargetFromEvent(e);},{passive:true});
+window.addEventListener("pointermove",function(e){if(pointerDown||e.pointerType==="mouse")setTargetFromEvent(e);},{passive:true});
+window.addEventListener("pointerup",function(){pointerDown=false;},{passive:true});
+window.addEventListener("pointercancel",function(){pointerDown=false;},{passive:true});
+document.addEventListener("touchmove",function(e){e.preventDefault();},{passive:false});
+window.addEventListener("resize",function(){
+camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));});
+function spawnStar(){var half=visibleHalf(),s=makeStar();
+s.position.set(rand(-half.x+0.8,half.x-0.8),half.y+1.2,rand(-0.6,0.6));
+s.userData.vy=rand(2.2,3.0)+level*0.22;scene.add(s);stars.push(s);}
+function spawnMeteor(){var half=visibleHalf(),m=makeMeteor();
+m.position.set(rand(-half.x+0.8,half.x-0.8),half.y+1.4,rand(-0.5,0.5));
+m.userData.vy=rand(3.0,4.0)+level*0.55;m.userData.vx=rand(-0.7,0.7);
+scene.add(m);meteors.push(m);}
+function spawnPlanet(){if(planetObj||planetsGot>=5)return;
+var half=visibleHalf(),def=PLANETS[planetsGot];
+planetObj=makePlanet(def);
+planetObj.position.set(rand(-half.x+1.8,half.x-1.8),half.y+2.2,-0.4);
+planetObj.userData.def=def;scene.add(planetObj);
+msg("Ada planet "+def.name+"! Ayo kejar! 🪐");}
+var clock=new THREE.Clock(),elapsed=0;
+function animate(){requestAnimationFrame(animate);
+var dt=Math.min(clock.getDelta(),0.05);elapsed+=dt;
+var half=visibleHalf();
+bgStars.rotation.z+=dt*0.004;
+nebulae.forEach(function(n,i){if(n.isMesh)n.rotation.y+=dt*0.05;else n.position.x+=Math.sin(elapsed*0.08+i)*dt*0.25;});
+prevPos.set(astro.position.x,astro.position.y);
+var ease=1-Math.pow(0.0018,dt);
+astro.position.x+=(target.x-astro.position.x)*ease;
+astro.position.y+=(target.y-astro.position.y)*ease;
+var vx=dt>0?(astro.position.x-prevPos.x)/dt:0,vy=dt>0?(astro.position.y-prevPos.y)/dt:0;
+astroBody.rotation.z+=(clamp(-vx*0.10,-0.55,0.55)-astroBody.rotation.z)*Math.min(1,dt*7);
+astroBody.rotation.x+=(clamp(vy*0.05,-0.35,0.35)-astroBody.rotation.x)*Math.min(1,dt*7);
+astroBody.rotation.y=clamp(vx*0.06,-0.5,0.5);
+astroBody.position.y=Math.sin(elapsed*2.1)*0.09;
+var energy=clamp(Math.abs(vx)+Math.abs(vy),0,6);
+armR.shoulder.rotation.z=2.45+Math.sin(elapsed*6)*0.38;
+armR.elbow.rotation.z=Math.sin(elapsed*6+0.6)*0.45;
+armL.shoulder.rotation.z=-0.55+Math.sin(elapsed*2.4)*0.22-energy*0.05;
+armL.elbow.rotation.z=-0.35+Math.sin(elapsed*2.4+1)*0.25;
+legL.rotation.x=Math.sin(elapsed*(3+energy))*0.38;
+legR.rotation.x=Math.sin(elapsed*(3+energy)+Math.PI)*0.38;
+head.rotation.y=Math.sin(elapsed*0.9)*0.16;
+astro.visible=!(invuln>0&&Math.floor(elapsed*14)%2===0);
+if(invuln>0)invuln-=dt;
+var thrust=playing?0.75+energy*0.22:0.45;
+for(var i=0;i<FLAME_N;i++){var p=flameVel[i];p.life-=dt*1.7;
+if(p.life<=0){p.life=rand(0.5,1);var side=i%2===0?-0.24:0.24;
+flamePos[i*3]=astro.position.x+side*0.92;
+flamePos[i*3+1]=astro.position.y-0.52;
+flamePos[i*3+2]=astro.position.z-0.80;
+p.x=rand(-0.35,0.35);p.y=rand(-4.6,-3.0)*thrust;p.z=rand(-0.5,0.1);}
+else{flamePos[i*3]+=p.x*dt;flamePos[i*3+1]+=p.y*dt;flamePos[i*3+2]+=p.z*dt;p.y-=dt*1.2;}}
+flameGeo.attributes.position.needsUpdate=true;
+flameLight.position.set(astro.position.x,astro.position.y-0.8,astro.position.z+0.6);
+flameLight.intensity=0.7+Math.sin(elapsed*22)*0.22+energy*0.08;
+bursts=bursts.filter(function(b){b.life-=dt;
+var arr=b.pts.geometry.attributes.position.array;
+for(var j=0;j<b.vels.length;j++){arr[j*3]+=b.vels[j].x*dt;arr[j*3+1]+=b.vels[j].y*dt;arr[j*3+2]+=b.vels[j].z*dt;b.vels[j].y-=dt*2.2;}
+b.pts.geometry.attributes.position.needsUpdate=true;
+b.pts.material.opacity=Math.max(0,b.life/0.85);
+if(b.life<=0){scene.remove(b.pts);return false;}return true;});
+if(playing){
+fuel-=dt*2.1;
+if(fuel<=0){lives--;shake=0.55;sfx.fuel();burst(astro.position,0xffb35c,30);
+if(lives<=0){fuel=0;upd();endGame(false);}
+else{fuel=100;invuln=1.6;msg("Bahan bakar habis! Isi ulang, hati-hati ya ⛽");upd();}}
+spawnT-=dt;if(spawnT<=0){spawnStar();spawnT=rand(0.75,1.25);}
+meteorT-=dt;if(meteorT<=0){spawnMeteor();meteorT=Math.max(0.85,rand(1.7,2.5)-level*0.24);}
+planetT-=dt;if(planetT<=0){spawnPlanet();planetT=11;}
+stars=stars.filter(function(s){s.position.y-=s.userData.vy*dt;
+s.rotation.y+=dt*3.2;s.rotation.z+=dt*0.8;
+s.scale.setScalar(1+Math.sin(elapsed*5+s.position.x)*0.12);
+if(s.position.distanceTo(astro.position)<1.15){
+score+=10;fuel=Math.min(100,fuel+9);burst(s.position,0xffd640,24);sfx.star();
+msg(score%100===0?"Hebat! Skor "+score+" ⭐":"Dapat bintang! +10 ⭐");
+scene.remove(s);upd();return false;}
+if(s.position.y<-half.y-1.6){scene.remove(s);return false;}return true;});
+meteors=meteors.filter(function(m){m.position.y-=m.userData.vy*dt;m.position.x+=m.userData.vx*dt;
+m.rotation.x+=m.userData.spin.x*dt;m.rotation.y+=m.userData.spin.y*dt;m.rotation.z+=m.userData.spin.z*dt;
+if(invuln<=0&&m.position.distanceTo(astro.position)<1.05){
+lives--;invuln=1.9;shake=0.7;burst(astro.position,0xff6b6b,36);sfx.hit();
+scene.remove(m);upd();
+if(lives<=0)endGame(false);else msg("Aduh, kena meteor! Nyawa tinggal "+lives+" ❤️");
+return false;}
+if(m.position.y<-half.y-1.8){scene.remove(m);return false;}return true;});
+if(planetObj){planetObj.position.y-=dt*1.25;planetObj.userData.ball.rotation.y+=dt*0.55;
+if(planetObj.position.distanceTo(astro.position)<1.75){
+var def=planetObj.userData.def;
+planetsGot++;score+=50;fuel=100;level=1+planetsGot;
+burst(planetObj.position,0x7cc24a,44);sfx.planet();
+scene.remove(planetObj);planetObj=null;planetT=8;upd();
+if(planetsGot>=5)endGame(true);else msg("Hore! Sampai di "+def.name+"! Level "+level+" 🪐");}
+else if(planetObj.position.y<-half.y-2.6){
+msg("Planet "+planetObj.userData.def.name+" terlewat, nanti datang lagi ya!");
+scene.remove(planetObj);planetObj=null;planetT=4;}}
+upd();
+}else{
+stars.forEach(function(s){s.rotation.y+=dt*2;});
+if(planetObj)planetObj.userData.ball.rotation.y+=dt*0.5;
+}
+var camX=astro.position.x*0.34,camY=0.6+astro.position.y*0.22;
+camera.position.x+=(camX-camera.position.x)*Math.min(1,dt*3.2);
+camera.position.y+=(camY-camera.position.y)*Math.min(1,dt*3.2);
+if(shake>0){shake-=dt;camera.position.x+=rand(-1,1)*shake*0.35;camera.position.y+=rand(-1,1)*shake*0.35;}
+camera.lookAt(astro.position.x*0.55,astro.position.y*0.45,0);
+renderer.render(scene,camera);}
+upd();animate();
+})();
+</script>
+</body></html>
