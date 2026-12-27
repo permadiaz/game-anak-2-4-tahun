@@ -5,43 +5,56 @@
 <style>
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:linear-gradient(180deg,#eaf4fa,#f4f8fb 55%,#e3f0f6);color:#14232e}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:linear-gradient(180deg,#dceef7,#f4f8fb 60%,#e8f2f7);color:#14232e}
 #scene{position:fixed;inset:0;touch-action:none}
-header{position:fixed;top:0;left:0;right:0;padding:14px 16px 8px;pointer-events:none;z-index:5}
-h1{font-size:22px;font-weight:800}h1 span{color:#0b83c4}
-header p{font-size:13px;color:#3d5261;margin-top:2px}
-.label{position:fixed;transform:translate(-50%,-130%);background:#fff;border:1px solid #dce7ee;border-radius:999px;
- padding:3px 10px;font-size:11px;font-weight:700;color:#14232e;box-shadow:0 2px 8px rgba(20,35,46,.12);
+header{position:fixed;top:10px;left:10px;z-index:5;pointer-events:none;background:rgba(255,255,255,.72);backdrop-filter:blur(6px);border:1px solid rgba(220,231,238,.8);border-radius:999px;padding:6px 14px}
+h1{font-size:14px;font-weight:800}h1 span{color:#0b83c4}
+header p{display:none}
+#hint{position:fixed;top:10px;right:10px;z-index:5;pointer-events:none;background:rgba(255,255,255,.6);border-radius:999px;padding:6px 12px;font-size:11px;color:#3d5261;font-weight:600}
+.label{position:fixed;transform:translate(-50%,-130%);background:rgba(255,255,255,.92);border:1px solid #dce7ee;border-radius:999px;
+ padding:2px 9px;font-size:10.5px;font-weight:700;color:#14232e;box-shadow:0 2px 8px rgba(20,35,46,.12);
  pointer-events:none;white-space:nowrap;z-index:4;opacity:0;transition:opacity .25s}
-.label::after{content:'';position:absolute;left:50%;top:100%;width:2px;height:10px;background:#0e9bb5;transform:translateX(-50%)}
+.label::after{content:'';position:absolute;left:50%;top:100%;width:2px;height:8px;background:#0e9bb5;transform:translateX(-50%)}
 .label.on{opacity:1}.label.sel{background:#0b83c4;color:#fff;border-color:#0b83c4}
-#panel{position:fixed;left:12px;right:12px;bottom:12px;background:rgba(255,255,255,.96);border:1px solid #dce7ee;
- border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(20,35,46,.14);z-index:6}
-#info h2{font-size:17px;font-weight:800}#info p{font-size:13.5px;color:#3d5261;line-height:1.45;margin-top:3px;min-height:38px}
-.row{display:flex;align-items:center;gap:10px;margin-top:10px}
-.row label{font-size:12px;font-weight:700;color:#3d5261;white-space:nowrap}
-input[type=range]{flex:1;accent-color:#0b83c4;height:44px}
-.btns{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
-button{border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;min-height:48px}
+#nameToast{position:fixed;top:56px;left:50%;transform:translateX(-50%) scale(.9);z-index:8;background:rgba(11,131,196,.94);color:#fff;
+ font-size:20px;font-weight:800;border-radius:999px;padding:8px 22px;opacity:0;pointer-events:none;transition:all .22s;box-shadow:0 8px 24px rgba(11,131,196,.35);white-space:nowrap;max-width:92vw}
+#nameToast.show{opacity:1;transform:translateX(-50%) scale(1)}
+#infoCard{position:fixed;left:10px;right:10px;bottom:118px;z-index:7;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);
+ border:1px solid #dce7ee;border-radius:14px;padding:10px 38px 10px 14px;box-shadow:0 8px 24px rgba(20,35,46,.14);
+ transform:translateY(16px);opacity:0;pointer-events:none;transition:all .25s}
+#infoCard.show{transform:none;opacity:1;pointer-events:auto}
+#infoCard h2{font-size:15px;font-weight:800;color:#0b83c4}
+#infoCard p{font-size:12.5px;color:#3d5261;line-height:1.4;margin-top:2px}
+#infoClose{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;background:#eef5f9;color:#3d5261;font-size:16px;padding:0;min-height:32px}
+#panel{position:fixed;left:10px;right:10px;bottom:10px;z-index:6;background:rgba(255,255,255,.78);backdrop-filter:blur(8px);
+ border:1px solid rgba(220,231,238,.9);border-radius:16px;padding:8px 12px 10px;box-shadow:0 8px 24px rgba(20,35,46,.12);transition:transform .3s}
+#panel.folded{transform:translateY(calc(100% - 34px))}
+#foldBtn{position:absolute;top:2px;right:8px;background:none;color:#6b8291;font-size:15px;padding:2px 8px;min-height:28px}
+.row{display:flex;align-items:center;gap:8px}
+.row label{font-size:11px;font-weight:700;color:#3d5261;white-space:nowrap}
+input[type=range]{flex:1;accent-color:#0b83c4;height:36px}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+button{border:0;border-radius:11px;padding:9px 12px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;min-height:44px}
 #explodeBtn{background:linear-gradient(90deg,#0b83c4,#0e9bb5);color:#fff;flex:1}
-.ghost{background:#eef5f9;color:#0b83c4;border:1px solid #dce7ee}
+.ghost{background:rgba(238,245,249,.9);color:#0b83c4;border:1px solid #dce7ee}
 .ghost.active{background:#0b83c4;color:#fff}
 #err{display:none;position:fixed;inset:auto 16px 40% 16px;background:#fff;border:1px solid #dce7ee;border-radius:16px;
  padding:18px;text-align:center;z-index:9;box-shadow:0 10px 30px rgba(20,35,46,.18)}
 </style></head><body>
 <div id="scene"></div>
 <header><h1>Anatomi Kepala <span>3D</span></h1>
-<p>Geser untuk memutar &bull; cubit untuk zoom &bull; ketuk bagian untuk penjelasan</p></header>
+</header><div id="hint">putar &bull; cubit zoom &bull; ketuk bagian</div><div id="nameToast"></div>
 <div id="labels"></div>
 <div id="err"><b>Mesin 3D gagal dimuat.</b><br><span style="color:#3d5261;font-size:14px">Halaman ini butuh internet untuk memuat Three.js. Periksa koneksi lalu muat ulang.</span></div>
+<div id="infoCard"><button id="infoClose" aria-label="Tutup">✕</button><h2 id="infoTitle"></h2><p id="infoText"></p></div>
 <div id="panel">
- <div id="info"><h2 id="infoTitle">Kepala manusia</h2>
- <p id="infoText">Tekan tombol Ledakkan atau geser slider, lalu bagian-bagian kepala akan menyebar terpisah supaya isi di dalamnya terlihat jelas.</p></div>
+ <button id="foldBtn" aria-label="Lipat panel">▾</button>
  <div class="row"><label>Satukan</label><input id="slider" type="range" min="0" max="100" value="0"><label>Ledakkan</label></div>
  <div class="btns">
   <button id="explodeBtn">💥 Ledakkan</button>
-  <button class="ghost" id="spinBtn">Putar otomatis</button>
-  <button class="ghost" id="resetBtn">Reset tampilan</button>
+  <button class="ghost" id="skinBtn">Sembunyikan kulit</button>
+  <button class="ghost" id="spinBtn">Putar</button>
+  <button class="ghost" id="resetBtn">Reset</button>
  </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -52,15 +65,16 @@ var container=document.getElementById('scene');
 var scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xeaf4fa,16,30);
 var camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.1,100);
-var camDist=10.5,camDistTarget=10.5;
+function fitDist(){return innerWidth<innerHeight?11.5:9.5;}
+var camDist=fitDist(),camDistTarget=fitDist();
 var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 container.appendChild(renderer.domElement);
 
-scene.add(new THREE.AmbientLight(0xffffff,0.55));
-var key=new THREE.DirectionalLight(0xffffff,0.95);key.position.set(5,8,7);key.castShadow=true;
+scene.add(new THREE.AmbientLight(0xffffff,0.7));
+var key=new THREE.DirectionalLight(0xffffff,1.15);key.position.set(5,8,7);key.castShadow=true;
 key.shadow.mapSize.set(1024,1024);scene.add(key);
 var fill=new THREE.DirectionalLight(0xbfe3f5,0.4);fill.position.set(-6,2,-4);scene.add(fill);
 var rim=new THREE.PointLight(0x12a0a5,0.5,30);rim.position.set(0,3,-7);scene.add(rim);
@@ -68,14 +82,14 @@ var rim=new THREE.PointLight(0x12a0a5,0.5,30);rim.position.set(0,3,-7);scene.add
 // alas bayangan lembut
 var ground=new THREE.Mesh(new THREE.CircleGeometry(3.4,48),
  new THREE.MeshStandardMaterial({color:0xd7e9f2,roughness:1}));
-ground.rotation.x=-Math.PI/2;ground.position.y=-3.15;ground.receiveShadow=true;scene.add(ground);
+ground.rotation.x=-Math.PI/2;ground.position.y=-2.9;ground.receiveShadow=true;scene.add(ground);
 var ring=new THREE.Mesh(new THREE.TorusGeometry(3.4,0.035,10,80),
  new THREE.MeshStandardMaterial({color:0x0e9bb5,roughness:0.4}));
-ring.rotation.x=Math.PI/2;ring.position.y=-3.14;scene.add(ring);
+ring.rotation.x=Math.PI/2;ring.position.y=-2.89;scene.add(ring);
 
 function mat(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?0.55:r,metalness:m||0});}
-var bone=mat(0xf3ead6,0.65),boneDark=mat(0xdcc9a3,0.7),skinM=new THREE.MeshStandardMaterial(
- {color:0xf2b98c,roughness:0.6,transparent:true,opacity:0.38,depthWrite:false}),
+var bone=mat(0xe9d9b8,0.55),boneDark=mat(0xbfa678,0.65),skinM=new THREE.MeshStandardMaterial(
+ {color:0xf2b98c,roughness:0.6,transparent:true,opacity:0.16,depthWrite:false}),
  hairM=mat(0x4a2f22,0.85),brainM=mat(0xf2a7b8,0.45),brainDark=mat(0xd97f96,0.5),
  cereM=mat(0xe88ca0,0.5),stemM=mat(0xf6c6a5,0.5),whiteM=mat(0xffffff,0.25),
  teethM=mat(0xfffdf2,0.2),sinusM=new THREE.MeshStandardMaterial(
@@ -87,7 +101,7 @@ function mesh(geo,material,x,y,z){var o=new THREE.Mesh(geo,material);
 function sph(r,material,x,y,z,sx,sy,sz){var o=mesh(new THREE.SphereGeometry(r,40,30),material,x,y,z);
  o.scale.set(sx||1,sy||1,sz||1);return o;}
 
-var root=new THREE.Group();root.position.y=0.35;scene.add(root);
+var root=new THREE.Group();root.position.y=0.55;scene.add(root);
 var parts=[]; // {group,home,explode,name,desc,labelEl,anchor}
 function addPart(id,name,desc,explode,build,anchor){
  var g=new THREE.Group();build(g);root.add(g);
@@ -123,7 +137,7 @@ addPart('cranium','Tempurung tengkorak',
  'Tulang cranium yang keras membungkus dan melindungi otak dari benturan. Terdiri dari beberapa tulang yang menyatu pada garis sutura.',
  [0,3.0,-0.5],function(g){
   var dome=mesh(new THREE.SphereGeometry(1.5,48,32,0,Math.PI*2,0,Math.PI*0.66),
-   new THREE.MeshStandardMaterial({color:0xf3ead6,roughness:0.6,side:THREE.DoubleSide}),0,0.28,-0.08);
+   new THREE.MeshStandardMaterial({color:0xe9d9b8,roughness:0.5,side:THREE.DoubleSide}),0,0.28,-0.08);
   dome.scale.set(0.94,1.08,1.06);g.add(dome);
   var rimT=mesh(new THREE.TorusGeometry(1.32,0.09,12,56),boneDark,0,-0.28,-0.08);
   rimT.rotation.x=Math.PI/2;rimT.scale.set(0.94,1.06,1);g.add(rimT);
@@ -259,7 +273,7 @@ explodeBtn.addEventListener('click',function(){
 var spinBtn=document.getElementById('spinBtn');
 spinBtn.addEventListener('click',function(){autoSpin=!autoSpin;spinBtn.classList.toggle('active',autoSpin);});
 document.getElementById('resetBtn').addEventListener('click',function(){
- rotX=0.08;rotY=-0.35;camDistTarget=10.5;});
+ rotX=0.08;rotY=-0.35;camDistTarget=fitDist();});
 
 var pointers={},lastPinch=0,downAt=0,downPos=null,moved=0;
 var el=renderer.domElement;
@@ -302,12 +316,42 @@ function pick(cx,cy){
   if(p){select(p);return;}
  }
 }
+var toastTimer=null;
+function speakName(name){
+ try{
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(name);
+  u.lang='id-ID';u.rate=0.95;
+  var vs=speechSynthesis.getVoices();
+  for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.toLowerCase().indexOf('id')===0){u.voice=vs[i];break;}}
+  speechSynthesis.speak(u);
+ }catch(e){}
+}
 function select(p){
  selected=p;
  document.getElementById('infoTitle').textContent=p.name;
  document.getElementById('infoText').textContent=p.desc;
+ document.getElementById('infoCard').classList.add('show');
+ var toast=document.getElementById('nameToast');
+ toast.textContent=p.name;toast.classList.add('show');
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(function(){toast.classList.remove('show');},2200);
+ speakName(p.name);
  parts.forEach(function(q){q.labelEl.classList.toggle('sel',q===p);});
 }
+document.getElementById('infoClose').addEventListener('click',function(){
+ document.getElementById('infoCard').classList.remove('show');});
+document.getElementById('foldBtn').addEventListener('click',function(){
+ var panel=document.getElementById('panel');
+ panel.classList.toggle('folded');
+ this.textContent=panel.classList.contains('folded')?'▴':'▾';});
+var skinBtn=document.getElementById('skinBtn'),skinHidden=false;
+skinBtn.addEventListener('click',function(){
+ skinHidden=!skinHidden;
+ parts.forEach(function(q){if(q.id==='kulit')q.group.visible=!skinHidden;});
+ skinBtn.textContent=skinHidden?'Tampilkan kulit':'Sembunyikan kulit';
+ skinBtn.classList.toggle('active',skinHidden);});
 
 addEventListener('resize',function(){
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
@@ -326,9 +370,9 @@ function animate(){
  });
  if(autoSpin&&Object.keys(pointers).length===0)rotY+=0.008;
  root.rotation.set(rotX,rotY,0);
- root.position.y=0.35+Math.sin(performance.now()*0.0012)*0.06;
+ root.position.y=0.55+Math.sin(performance.now()*0.0012)*0.06;
  camDist+=(camDistTarget-camDist)*0.1;
- camera.position.set(0,0.6,camDist);camera.lookAt(0,0.2,0);
+ camera.position.set(0,0.6,camDist);camera.lookAt(0,0.45,0);
  renderer.render(scene,camera);
  // label mengikuti bagian
  parts.forEach(function(p){
