@@ -10,44 +10,46 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:radial-grad
 .chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}
 button{font-family:inherit;border:0;border-radius:12px;padding:10px 16px;font-weight:800;font-size:15px;cursor:pointer;min-height:44px}
 .btn-blue{background:var(--blue);color:#fff}.btn-green{background:var(--green);color:#fff}.btn-ghost{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3)}
-#bots{display:flex;justify-content:space-around;padding:2px 8px}
-.bot{text-align:center;font-size:12px;font-weight:700}
+#bots{display:flex;justify-content:center;gap:6px;padding:6px 8px 2px;flex-wrap:wrap;max-width:100vw}
+.bot{font-size:12px;font-weight:700;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 10px;white-space:nowrap}
 .bot .backs{display:flex;gap:1px;justify-content:center;margin-top:3px}
 .back{width:11px;height:16px;border-radius:2px;background:linear-gradient(145deg,#12a0a5,#0b6e7a);border:1px solid rgba(255,255,255,.5)}
 .bot.turn{color:#ffd640}
-#poolWrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 10px;min-height:0}
+#poolWrap{display:flex;flex-direction:column;align-items:center;padding:4px 10px;min-height:0}
 #poolLabel{font-size:12px;opacity:.85;margin-bottom:5px;font-weight:700;letter-spacing:.04em}
-#pool{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-content:flex-start;max-height:100%;overflow:hidden;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:8px;width:100%}
+#pool{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-content:flex-start;min-height:64px;max-height:22dvh;overflow:hidden;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:6px;width:100%;max-width:100%}
 #hint{margin:6px 12px;background:rgba(255,255,255,.94);color:var(--ink);border-radius:14px;padding:9px 13px;font-size:14.5px;font-weight:600;line-height:1.35;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 #hint b{color:var(--blue)}
 #actions{display:none;gap:8px;padding:0 12px 6px;justify-content:center;flex-wrap:wrap}
 #melds{display:flex;gap:10px;padding:0 12px;flex-wrap:wrap}
 .meld{display:flex;gap:2px;background:rgba(255,255,255,.12);border-radius:8px;padding:3px}
-#hand{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;padding:8px 12px 14px}
+#hand{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:8px 10px 14px;width:100%;max-width:100vw}
 #stage{margin:6px 12px 0;background:#ffd640;color:#14232e;border-radius:12px;padding:9px 13px;font-weight:800;font-size:15px}
-#detail{margin:6px 12px;background:rgba(255,255,255,.96);color:#14232e;border-radius:16px;padding:10px 12px;display:flex;gap:12px;align-items:center;min-height:118px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
-#detail .big{width:72px;flex:none}
-#detail .info{flex:1;font-size:14px;line-height:1.4}
-#detail .info h3{font-size:18px;margin-bottom:3px}
+#detail{margin:6px 10px;background:rgba(255,255,255,.96);color:#14232e;border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;max-height:24dvh;overflow:auto;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+#detail.folded{max-height:44px;overflow:hidden}
+#foldBtn{margin-left:auto;flex:none;min-height:32px;padding:4px 10px;font-size:13px}
+#detail .big{width:54px;flex:none}
+#detail .info{flex:1;min-width:0;font-size:13px;line-height:1.35}
+#detail .info h3{font-size:16px;margin-bottom:2px}
 #detail .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .tile.selected{outline:4px solid #0b83c4;outline-offset:1px;transform:translateY(-8px)}
 .forming{display:flex;gap:4px;margin-top:6px}
-.tile{position:relative;aspect-ratio:3/4.1;border-radius:9px;background:linear-gradient(160deg,#fffdf4,#f3ead2);border:1px solid #d8c9a3;box-shadow:0 4px 0 #b7a67e,0 7px 12px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s;touch-action:none;user-select:none}
+.tile{min-width:0;overflow:hidden;position:relative;aspect-ratio:3/4.1;border-radius:9px;background:linear-gradient(160deg,#fffdf4,#f3ead2);border:1px solid #d8c9a3;box-shadow:0 4px 0 #b7a67e,0 7px 12px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s;touch-action:none;user-select:none}
 .tile:active{transform:translateY(-6px)}
 .tile.suggest{outline:3px solid #ffd640;outline-offset:1px}
 .tile.drawn{box-shadow:0 4px 0 #b7a67e,0 0 0 3px var(--teal),0 7px 12px rgba(0,0,0,.35)}
-.tile .num{font-size:12px;text-align:center;font-weight:800;color:#3d5261;line-height:1;padding-bottom:2px}
+.tile .num{font-size:clamp(9px,2.6vw,12px);word-break:break-word;text-align:center;font-weight:800;color:#3d5261;line-height:1;padding-bottom:2px}
 .tile .face{flex:1;display:flex;align-items:center;justify-content:center;width:100%;padding:2px}
-.tile.small{width:42px;cursor:default;box-shadow:0 2px 0 #b7a67e}
+.tile.small{width:38px;cursor:default;box-shadow:0 2px 0 #b7a67e}
 .tile.small .num{font-size:9px}
-.tile.mini{width:40px;cursor:default;box-shadow:0 2px 0 #b7a67e}
+.tile.mini{width:36px;cursor:default;box-shadow:0 2px 0 #b7a67e}
 .tile.mini .num{font-size:9px;font-weight:800}
 .sticks{display:grid;gap:2px;justify-items:center}
-.stick{width:7px;height:15px;border-radius:4px;background:linear-gradient(90deg,#1e8a4c,#35b44a 55%,#177a3f);position:relative}
+.stick{width:6px;height:13px;border-radius:4px;background:linear-gradient(90deg,#1e8a4c,#35b44a 55%,#177a3f);position:relative}
 .stick:after{content:'';position:absolute;left:0;right:0;top:6px;height:2px;background:rgba(255,255,255,.75)}
 .dots{display:grid;gap:2px;justify-items:center}
-.dot{width:11px;height:11px;border-radius:50%;border:3px solid var(--blue);background:radial-gradient(circle,#e23b3b 0 2px,#fff 3px)}
-.kanji{font-size:30px;font-weight:900;line-height:1}
+.dot{width:9px;height:9px;border-radius:50%;border:3px solid var(--blue);background:radial-gradient(circle,#e23b3b 0 2px,#fff 3px)}
+.kanji{font-size:clamp(20px,7vw,30px);font-weight:900;line-height:1}
 .tile.small .kanji{font-size:17px}.tile.mini .kanji{font-size:14px}
 .red{color:#c62828}.green{color:#177a3f}.dark{color:#14232e}.blue{color:var(--blue)}
 #overlay{position:fixed;inset:0;background:rgba(4,30,22,.72);display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
@@ -62,11 +64,11 @@ button{font-family:inherit;border:0;border-radius:12px;padding:10px 16px;font-we
 <button class="btn-ghost" id="restartBtn" style="min-height:36px;padding:6px 12px">Ulang</button></span></div>
 <div id="stage">Tahap: mulai</div><div id="bots"></div>
 <div id="poolWrap"><div id="poolLabel">BUANGAN</div><div id="pool"></div></div>
-<div id="hint" style="display:none"></div><div id="actions" style="display:none"></div><div id="detail"></div>
+<div id="hint" style="display:none"></div><div id="actions" style="display:none"></div><div style="display:flex;justify-content:flex-end;padding:0 10px"><button id="foldBtn" class="btn-ghost">Lipat panel ▾</button></div><div id="detail"></div>
 <div id="melds"></div>
 <div id="hand"></div>
 <div id="overlay"><div class="card" id="card"></div></div>
-<div id="ver">v2</div>
+<div id="ver">v3</div>
 <script>
 'use strict';
 const SUITS=['Bambu','Lingkaran','Karakter'];
@@ -148,8 +150,7 @@ function render(){
  $('score').textContent='Skor '+score+' · Menang '+wins+' · Sisa ubin '+wall.length;
  const bots=$('bots');bots.innerHTML='';
  for(let i=1;i<4;i++){const b=document.createElement('div');b.className='bot'+(turn===i&&phase!=='over'?' turn':'');
-  let backs='';for(let j=0;j<hands[i].length;j++)backs+='<div class="back"></div>';
-  b.innerHTML=NAMES[i]+'<div class="backs">'+backs+'</div>';bots.appendChild(b)}
+  b.textContent=NAMES[i].replace('Komputer ','')+' · '+hands[i].length+' ubin';bots.appendChild(b)}
  const p=$('pool');p.innerHTML='';
  pool.slice(-36).forEach(function(t){p.appendChild(tileEl(t,'mini'))});
  const m=$('melds');m.innerHTML='';
@@ -250,6 +251,7 @@ function help(){showCard('<h2>Cara main mahjong</h2>'+
  '<li>Ubin berbingkai kuning adalah saran buangan, yang paling tidak berguna.</li></ul>'+
  '<p>Strategi pemula: kumpulkan angka yang berdekatan, buang Angin/Naga yang sendirian.</p>'+
  '<div class="row"><button class="btn-green" onclick="hideCard()">Siap, main</button></div>')}
+$('foldBtn').onclick=function(){const d=$('detail');d.classList.toggle('folded');this.textContent=d.classList.contains('folded')?'Buka panel ▴':'Lipat panel ▾'};
 $('helpBtn').onclick=help;
 $('restartBtn').onclick=startGame;
 startGame();help();
